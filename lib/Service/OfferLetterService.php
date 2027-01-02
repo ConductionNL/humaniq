@@ -34,6 +34,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\OpenRegister\Service\File\FileTarget;
+use OCA\OpenRegister\Service\File\FileUpload;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -152,7 +154,10 @@ class OfferLetterService {
 		$fileName = $this->fileName($applicationId);
 
 		try {
-			$file = $this->fileService()->addFile($applicationId, $fileName, $content);
+			$file = $this->fileService()->addFile(
+				target: new FileTarget(object: $applicationId),
+				upload: new FileUpload(fileName: $fileName, content: $content, share: false)
+			);
 			$fileId = (is_object($file) === true && method_exists($file, 'getId') === true) ? (int)$file->getId() : 0;
 		} catch (\Throwable $e) {
 			return $this->failure('Opslaan van de aanbiedingsbrief is mislukt: ' . $e->getMessage());

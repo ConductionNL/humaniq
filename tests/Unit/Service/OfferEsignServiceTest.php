@@ -41,6 +41,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\OpenRegister\Service\File\FileTarget;
+use OCA\OpenRegister\Service\File\FileUpload;
 use OCA\Humaniq\Service\DocudeskTemplates;
 use OCA\Humaniq\Service\OfferApplicationRepository;
 use OCA\Humaniq\Service\OfferEsignService;
@@ -327,7 +329,10 @@ class OfferEsignServiceTest extends TestCase {
 			 *
 			 * @throws \RuntimeException When simulating a storage failure.
 			 */
-			public function addFile(mixed $objectEntity, string $fileName, string $content): object {
+			public function addFile(FileTarget $target, FileUpload $upload): object {
+				$objectEntity = $target->object;
+				$fileName = $upload->fileName;
+				$content = (string)$upload->content;
 				$this->calls[] = ['objectEntity' => $objectEntity, 'fileName' => $fileName, 'content' => $content];
 
 				if ($this->throws === true) {

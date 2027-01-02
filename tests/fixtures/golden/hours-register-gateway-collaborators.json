@@ -98,6 +98,7 @@
     "OCA\\Humaniq\\Service\\HrDocumentSigningService::$register",
     "OCA\\Humaniq\\Service\\HrLifecycleEventService::$gateway",
     "OCA\\Humaniq\\Service\\HrLifecycleMoments::$gateway",
+    "OCA\\Humaniq\\Service\\HrSignerList::$register",
     "OCA\\Humaniq\\Service\\HumaniqWorkingPatternProvider::$store",
     "OCA\\Humaniq\\Service\\Ib47MessageAdapter::$gateway",
     "OCA\\Humaniq\\Service\\JurisdictionPackService::$gateway",

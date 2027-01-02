@@ -75,6 +75,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\OpenRegister\Service\File\FileTarget;
+use OCA\OpenRegister\Service\File\FileUpload;
 use OCA\Humaniq\Kernel\Contracts\HrDocumentServiceInterface;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\Humaniq\Support\FleetAppId;
@@ -877,7 +879,10 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @return string The stored file's path, or the file name when it has none.
 	 */
 	private function storeFile(string $docId, string $fileName, string $content): string {
-		$file = $this->fileService()->addFile($docId, $fileName, $content);
+		$file = $this->fileService()->addFile(
+			target: new FileTarget(object: $docId),
+			upload: new FileUpload(fileName: $fileName, content: $content, share: false)
+		);
 
 		return (is_object($file) === true && method_exists($file, 'getPath') === true) ? (string)$file->getPath() : $fileName;
 	}//end storeFile()

@@ -28,6 +28,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\OpenRegister\Service\File\FileTarget;
+use OCA\OpenRegister\Service\File\FileUpload;
 use OCA\Humaniq\Service\DocudeskTemplates;
 use OCA\Humaniq\Service\OfferLetterService;
 use OCA\Humaniq\Service\SettingsService;
@@ -180,7 +182,10 @@ class OfferLetterServiceTest extends TestCase {
 			 *
 			 * @return object A fake File with id 77.
 			 */
-			public function addFile(mixed $objectId, string $fileName, string $content): object {
+			public function addFile(FileTarget $target, FileUpload $upload): object {
+				$objectId = $target->object;
+				$fileName = $upload->fileName;
+				$content = (string)$upload->content;
 				return new class {
 					/**
 					 * @return int
@@ -326,7 +331,10 @@ class OfferLetterServiceTest extends TestCase {
 			 *
 			 * @return mixed
 			 */
-			public function addFile(mixed $objectId, string $fileName, string $content): mixed {
+			public function addFile(FileTarget $target, FileUpload $upload): mixed {
+				$objectId = $target->object;
+				$fileName = $upload->fileName;
+				$content = (string)$upload->content;
 				if ($this->answer instanceof \Throwable) {
 					throw $this->answer;
 				}

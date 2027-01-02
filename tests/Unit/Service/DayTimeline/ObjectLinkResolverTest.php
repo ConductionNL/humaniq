@@ -20,9 +20,11 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 
+use OCA\Humaniq\AppInfo\ShellRegistrations;
 use OCA\Humaniq\Service\DayTimeline\ObjectLinkResolver;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
@@ -30,6 +32,7 @@ use Psr\Container\ContainerInterface;
  * An object key that is not register/schema/id in numbers gets no address, and nothing is read for it.
  */
 #[CoversClass(ObjectLinkResolver::class)]
+#[UsesClass(ShellRegistrations::class)]
 final class ObjectLinkResolverTest extends TestCase {
 
 	/**

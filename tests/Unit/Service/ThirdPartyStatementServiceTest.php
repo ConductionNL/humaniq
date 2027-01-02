@@ -23,6 +23,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\OpenRegister\Service\File\FileTarget;
+use OCA\OpenRegister\Service\File\FileUpload;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\SettingsService;
@@ -219,7 +221,10 @@ class ThirdPartyStatementServiceTest extends TestCase {
 			 *
 			 * @return null
 			 */
-			public function addFile(string $objectId, string $fileName, string $content): mixed {
+			public function addFile(FileTarget $target, FileUpload $upload): mixed {
+				$objectId = $target->object;
+				$fileName = $upload->fileName;
+				$content = (string)$upload->content;
 				$this->added[] = ['objectId' => $objectId, 'fileName' => $fileName, 'content' => $content];
 				return null;
 			}//end addFile()
@@ -322,7 +327,10 @@ class ThirdPartyStatementServiceTest extends TestCase {
 		$this->container->set('OCA\Filinq\Service\DocumentService', $documents);
 		$files = new class {
 			public int $calls = 0;
-			public function addFile(string $objectId, string $fileName, string $content): mixed {
+			public function addFile(FileTarget $target, FileUpload $upload): mixed {
+				$objectId = $target->object;
+				$fileName = $upload->fileName;
+				$content = (string)$upload->content;
 				$this->calls++;
 				return null;
 			}

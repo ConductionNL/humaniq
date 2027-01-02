@@ -29,6 +29,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\OpenRegister\Service\File\FileTarget;
+use OCA\OpenRegister\Service\File\FileUpload;
 use OCA\Humaniq\Support\FleetAppId;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -287,7 +289,10 @@ class ThirdPartyStatementService {
 	 */
 	private function storeOnPayee(array $request, string $content): array {
 		$fileName = sprintf('%s-%d-%s.pdf', self::DOCUMENT_TYPE, $request['year'], trim(strtolower((string)preg_replace('/[^A-Za-z0-9]+/', '-', $request['variables']['payee']['lastName'])), '-'));
-		$this->container->get('OCA\OpenRegister\Service\FileService')->addFile($request['payeeId'], $fileName, $content);
+		$this->container->get('OCA\OpenRegister\Service\FileService')->addFile(
+			target: new FileTarget(object: (string)$request['payeeId']),
+			upload: new FileUpload(fileName: $fileName, content: $content, share: false)
+		);
 
 		return ['status' => 'generated', 'message' => '', 'fileName' => $fileName];
 	}//end storeOnPayee()
