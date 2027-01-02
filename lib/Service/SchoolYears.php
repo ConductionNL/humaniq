@@ -69,4 +69,68 @@ final class SchoolYears {
 
 		return [new DateTimeImmutable($match[1].'-08-01'), new DateTimeImmutable($match[2].'-07-31')];
 	}//end boundsOf()
+
+	/**
+	 * How many days of the school year a contract covers; 0 when none or its dates do not parse.
+	 *
+	 * @param array<string, mixed>                              $contract The contract.
+	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $year     The first and last day of the school year.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-each-teacher-shall-have-a-yearly-deployment-plan-against-the-norm-for-their-contract-req-edu-001
+	 */
+	public function coveredDays(array $contract, array $year): int {
+		$start = $this->dateOf(value: $contract['startDate'] ?? null);
+		if ($start === null) {
+			return 0;
+		}
+
+		$end = $this->dateOf(value: $contract['endDate'] ?? null);
+		$from = max($start, $year[0]);
+		$until = $year[1];
+		if ($end !== null) {
+			$until = min($end, $year[1]);
+		}
+
+		if ($from > $until) {
+			return 0;
+		}
+
+		return $this->daysIn(from: $from, until: $until);
+	}//end coveredDays()
+
+	/**
+	 * The number of days from one date to another, both included.
+	 *
+	 * @param DateTimeImmutable $from  The first day.
+	 * @param DateTimeImmutable $until The last day.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-each-teacher-shall-have-a-yearly-deployment-plan-against-the-norm-for-their-contract-req-edu-001
+	 */
+	public function daysIn(DateTimeImmutable $from, DateTimeImmutable $until): int {
+		return ((int)$from->diff($until)->days + 1);
+	}//end daysIn()
+
+	/**
+	 * A date (`YYYY-MM-DD`, or the date part of a timestamp), or null.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	private function dateOf(mixed $value): ?DateTimeImmutable {
+		if (is_string($value) === false || preg_match('/^\d{4}-\d{2}-\d{2}/', $value) !== 1) {
+			return null;
+		}
+
+		$date = date_create_immutable_from_format(format: '!Y-m-d', datetime: substr($value, 0, 10));
+		if ($date === false) {
+			return null;
+		}
+
+		return $date;
+	}//end dateOf()
 }//end class
