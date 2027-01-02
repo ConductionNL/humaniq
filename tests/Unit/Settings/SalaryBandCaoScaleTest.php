@@ -51,7 +51,7 @@ class SalaryBandCaoScaleTest extends TestCase {
 	 * @return void
 	 */
 	public function testASeededBandLinksTheCorpusScaleItIsAtOrAbove(): void {
-		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-seed.json'), true);
+		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/demo.d/hr-seed.json'), true);
 		$linked = 0;
 		foreach ($seed['components']['objects'] as $object) {
 			if ($object['@self']['schema'] !== 'SalaryBand' || empty($object['cao']) === true) {

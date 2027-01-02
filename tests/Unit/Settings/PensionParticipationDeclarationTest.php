@@ -109,7 +109,7 @@ class PensionParticipationDeclarationTest extends TestCase {
 	public function testTheSeedHoldsTwoParticipationsInASeededScheme(): void {
 		$funds = [];
 		$participations = [];
-		foreach ($this->json('lib/Settings/register.d/hr-seed.json')['components']['objects'] as $object) {
+		foreach ($this->json('lib/Settings/demo.d/hr-seed.json')['components']['objects'] as $object) {
 			if ($object['@self']['schema'] === 'PensionScheme') {
 				$funds[] = $object['fund'];
 			} else if ($object['@self']['schema'] === 'PensionParticipation') {

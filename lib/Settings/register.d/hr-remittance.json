@@ -107,25 +107,6 @@
                 }
             }
         },
-        "objects": [
-            {
-                "@self": {
-                    "register": "humaniq",
-                    "schema": "WageTaxRemittance",
-                    "slug": "wagetax-remittance-2026-05-adm-001"
-                },
-                "payrollRunId": "@ref:payrollrun-2026-05",
-                "filingId": "@ref:loonaangifte-2026-05",
-                "period": "2026-05",
-                "administrationId": "ADM-001",
-                "status": "created",
-                "amount": 1840.0,
-                "paymentReference": "1234000000006050",
-                "dueDate": "2026-06-30",
-                "shillinqPayableRef": "ap-humaniq-wagetax-2026-05-placeholder",
-                "errorMessage": null,
-                "createdAt": "2026-06-24T09:00:00Z"
-            }
-        ]
+        "objects": []
     }
 }

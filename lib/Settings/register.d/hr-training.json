@@ -163,61 +163,6 @@
                 }
             }
         },
-        "objects": [
-            {
-                "@self": {
-                    "register": "humaniq",
-                    "schema": "TrainingRecord",
-                    "slug": "training-jansen-bhv-herhaling"
-                },
-                "employeeId": "@ref:employee-jansen",
-                "title": "BHV herhaling",
-                "provider": "Veiligheidsinstituut Oost",
-                "plannedOn": "2026-03-12",
-                "status": "gevolgd",
-                "completedOn": "2026-03-12",
-                "validityMonths": 12,
-                "validUntil": "2027-03-12",
-                "competenceCode": "bhv",
-                "costEur": 245.00,
-                "studiekostenbeding": false,
-                "source": "hr",
-                "administrationId": "ADM-001"
-            },
-            {
-                "@self": {
-                    "register": "humaniq",
-                    "schema": "TrainingRecord",
-                    "slug": "training-jansen-privacy"
-                },
-                "employeeId": "@ref:employee-jansen",
-                "title": "Privacy in de praktijk",
-                "provider": "Eigen organisatie",
-                "plannedOn": "2026-11-05",
-                "status": "gepland",
-                "validityMonths": 24,
-                "competenceCode": "avg-basis",
-                "studiekostenbeding": false,
-                "source": "hr",
-                "administrationId": "ADM-001"
-            },
-            {
-                "@self": {
-                    "register": "humaniq",
-                    "schema": "TrainingRecord",
-                    "slug": "training-devries-master-hrm"
-                },
-                "employeeId": "@ref:employee-devries",
-                "title": "Master human resource management",
-                "provider": "Hogeschool Utrecht",
-                "plannedOn": "2026-09-01",
-                "status": "gepland",
-                "costEur": 2400.00,
-                "studiekostenbeding": true,
-                "terugbetalingsregeling": "Bij vertrek binnen een jaar na afronding 100 procent terug, binnen twee jaar 50 procent.",
-                "source": "hr",
-                "administrationId": "ADM-001"
-            }
-        ]
+        "objects": []
     }
 }

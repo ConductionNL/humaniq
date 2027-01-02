@@ -46,7 +46,7 @@ class EmployeeRelationsSeedTest extends TestCase {
 	 */
 	private function seeds(): array {
 		$objects = [];
-		foreach (glob(dirname(__DIR__, 3) . '/lib/Settings/register.d/*.json') as $file) {
+		foreach (glob(dirname(__DIR__, 3) . '/lib/Settings/{register.d,demo.d}/*.json', GLOB_BRACE) as $file) {
 			$fragment = json_decode((string) file_get_contents($file), true);
 			$objects  = array_merge($objects, ($fragment['components']['objects'] ?? []));
 		}

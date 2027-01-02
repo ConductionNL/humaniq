@@ -75,7 +75,7 @@ class WntSeedAndMenuTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSeedReproducesExactlyOneViolation(): void {
-		$objects = $this->json('lib/Settings/register.d/hr-seed.json')['components']['objects'];
+		$objects = $this->json('lib/Settings/demo.d/hr-seed.json')['components']['objects'];
 
 		$employees = [];
 		$disclosures = [];

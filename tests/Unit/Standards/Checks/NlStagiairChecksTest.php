@@ -19,7 +19,7 @@
  * The suite drives the raw predicates, then the REAL `RuleEngine::evaluate()`
  * (catalogue + auto-discovered CheckProviders) proving the rule is genuinely
  * reachable under both object types and carries severity `mandatory`, and
- * finally loads the actual `lib/Settings/register.d/hr-seed.json` and asserts
+ * finally loads the actual `lib/Settings/demo.d/hr-seed.json` and asserts
  * exactly the intended seed shapes (stagiair-bakker violates; stagiair-devries
  * and contract-visser-bbl pass; no non-bbl contract is ever flagged).
  *
@@ -229,7 +229,7 @@ class NlStagiairChecksTest extends TestCase {
 	 * @return void
 	 */
 	public function testRealSeedPopulationFlagsOnlyBakker(): void {
-		$seedPath = __DIR__ . '/../../../../lib/Settings/register.d/hr-seed.json';
+		$seedPath = __DIR__ . '/../../../../lib/Settings/demo.d/hr-seed.json';
 		$decoded = json_decode((string)file_get_contents($seedPath), true);
 		$objects = ($decoded['components']['objects'] ?? []);
 
