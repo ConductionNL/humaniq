@@ -138,6 +138,8 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine::providerSeedSpecs()/providerSeedObjects()/providerUpsertKeys() read the check providers' seed declarations once per process; the engine is a static registry like RuleCatalogue.
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine::providerSeedSpecs()/providerSeedObjects()/providerUpsertKeys() read the check providers' seed declarations once per process; the engine is a static registry like RuleCatalogue.
 	 */
 	private function seedSamples(RuleTestDataRun $run): int {
 		$written = 0;
@@ -174,6 +176,8 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine::providerSeedSpecs()/providerSeedObjects()/providerUpsertKeys() read the check providers' seed declarations once per process; the engine is a static registry like RuleCatalogue.
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine::providerSeedSpecs()/providerSeedObjects()/providerUpsertKeys() read the check providers' seed declarations once per process; the engine is a static registry like RuleCatalogue.
 	 */
 	private function seedRemaining(RuleTestDataRun $run, array $objects): int {
 		$upsertKeys = RuleEngine::providerUpsertKeys();
