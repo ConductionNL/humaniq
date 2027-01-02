@@ -97,6 +97,7 @@ record.
 - **WHEN** the leaf mounts on the seeded host object
 - **THEN** it shows the seeded hours
 - **AND** e2e: `tests/e2e/hours-leaf-on-a-host-page.spec.ts`
+- @e2e exclude covered in part by tests/Unit/Settings/DemoTimeEntryHostTest.php::testEverySeededTimeEntryPointsAtASeededHost (phpunit): every seeded `TimeEntry` points at a host object the demo data creates, so the leaf has hours to read on it; that the mounted leaf draws them is the leaf card's and needs a running host page
 
 #### Scenario: No seeded row carries a placeholder reference
 
