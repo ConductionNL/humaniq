@@ -580,6 +580,8 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @param int $years Minimum retention years.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FilingDates is a stateless date helper with static functions, read the same way by every filing check.
+	 *
 	 * @return \Closure(array<string, mixed>): bool
 	 */
 	private static function retainedFor(int $years): \Closure {
@@ -592,6 +594,8 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @param string $tijdvak The tijdvak the filing must cover.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FilingDates is a stateless date helper with static functions, read the same way by every filing check.
+	 *
 	 * @return \Closure(array<string, mixed>): bool
 	 */
 	private static function submittedOnTimeForTijdvak(string $tijdvak): \Closure {
@@ -603,6 +607,8 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * A predicate: a date field is present and on or before the deadline.
 	 *
 	 * @param string $dateKey The date field.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FilingDates is a stateless date helper with static functions, read the same way by every filing check.
 	 *
 	 * @return \Closure(array<string, mixed>): bool
 	 */
@@ -627,6 +633,8 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * Whether the filing was transmitted electronically and submitted by the deadline.
 	 *
 	 * @param array<string, mixed> $object The filing.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FilingDates is a stateless date helper with static functions, read the same way by every filing check.
 	 *
 	 * @return bool
 	 */
@@ -688,6 +696,8 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @param array<string, mixed> $object The filing.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FilingDates is a stateless date helper with static functions, read the same way by every filing check.
+	 *
 	 * @return bool
 	 */
 	private static function paidByDeadline(array $object): bool {
@@ -699,6 +709,8 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * Whether the filing was submitted on or before the deadline.
 	 *
 	 * @param array<string, mixed> $object The filing.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FilingDates is a stateless date helper with static functions, read the same way by every filing check.
 	 *
 	 * @return bool
 	 */
@@ -736,6 +748,8 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * Whether a monthly depositor paid by the deadline.
 	 *
 	 * @param array<string, mixed> $object The filing.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FilingDates is a stateless date helper with static functions, read the same way by every filing check.
 	 *
 	 * @return bool
 	 */
