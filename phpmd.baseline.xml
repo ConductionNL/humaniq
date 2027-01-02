@@ -33,7 +33,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/PayrollRunService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/PayslipLineageService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ProformaPayslipService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RosterCheckService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/RuleAuditService.php"/>
@@ -41,8 +40,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlTravelExpenseChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlWageTaxFilingChecks.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlWkrChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/RuleEngine.php"/>
 </phpmd-baseline>

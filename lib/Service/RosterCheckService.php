@@ -245,6 +245,8 @@ class RosterCheckService {
 	/**
 	 * The local daily-rest sibling index of the projected assignments.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RosterAssignmentProjectionService is a pure projection with static helpers and no state, read the same way by the other roster checks.
+	 *
 	 * @param array<int, array<string, mixed>> $projected The projected assignments.
 	 *
 	 * @return array<string, mixed>
@@ -258,6 +260,8 @@ class RosterCheckService {
 
 	/**
 	 * The assignments with any missing planned-clock fields filled from their Shift.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RosterAssignmentProjectionService is a pure projection with static helpers and no state, read the same way by the other roster checks.
 	 *
 	 * @param array<int, array<string, mixed>>    $assignments The RosterAssignments.
 	 * @param array<string, array<string, mixed>> $shiftsById  The Shifts by id.
@@ -301,6 +305,8 @@ class RosterCheckService {
 	 *
 	 * @param array<int, array<string, mixed>> $projected The projected assignments.
 	 * @param array<string, mixed>             $context   Evaluation context, with the rostering index.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine is a static registry of the rule corpus and its checks, read the same way by every check provider.
 	 *
 	 * @return array<int, array<string, string>>
 	 */
