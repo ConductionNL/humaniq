@@ -1,17 +1,18 @@
 <?php
 
 /**
- * Third-Party Report Service
+ * Humaniq Ib47MessageAdapter
  *
- * Assembles the yearly report of payments to third parties (UBD, formerly
- * IB47) of one administration (filings-ib47 D2): one melding per payee with
- * the year's payments and expense allowances summed and rounded down to
- * whole euros, dated on the last payment (Handleiding Deel 2, 2.3.4),
- * rendered in the Belastingdienst's format and validated against its XSD,
- * and stored on the year's ThirdPartyReport in concept. What stops the
- * report (a payee without BSN, an administration without a payroll tax
- * number) is stored as a blocking finding; UbdReportReadyGuard then refuses
- * klaarzetten.
+ * The adapter for the yearly report of payments to third parties (UBD,
+ * formerly IB47) of one administration (filings-ib47 D2). It computes no
+ * figures: the totals per payee come from the `third-party-payments` report
+ * template through ThirdPartyTemplateRender. It maps them into one melding per
+ * payee, rounded down to whole euros and dated on the last payment
+ * (Handleiding Deel 2, 2.3.4), renders the Belastingdienst's format, validates
+ * it against its XSD, and stores it on the year's ThirdPartyReport in concept.
+ * What stops the report (a payee without BSN, an administration without a
+ * payroll tax number) is stored as a blocking finding; UbdReportReadyGuard then
+ * refuses klaarzetten.
  *
  * @category Service
  * @package  OCA\Humaniq\Service
@@ -38,13 +39,14 @@ use OCA\Humaniq\AppInfo\Application;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
- * Assembles the yearly third-party payments report.
+ * Maps the third-party payments template's totals into the IB47 message.
  *
  * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-001
  */
-class ThirdPartyReportService {
+class Ib47MessageAdapter {
 
 	/**
 	 * The app config key holding the software developer's relation number
@@ -78,15 +80,17 @@ class ThirdPartyReportService {
 	/**
 	 * Constructor.
 	 *
-	 * @param RecordStoreInterface $gateway    The register plumbing.
-	 * @param IAppConfig           $appConfig  The software relation number.
-	 * @param LoggerInterface      $logger     The logger.
-	 * @param IAppManager|null     $appManager The app version for versieSwPakket; 'dev' without it.
+	 * @param RecordStoreInterface     $gateway    The register plumbing.
+	 * @param IAppConfig               $appConfig  The software relation number.
+	 * @param LoggerInterface          $logger     The logger.
+	 * @param ThirdPartyTemplateRender $figures    The totals per payee, from OpenRegister's report engine.
+	 * @param IAppManager|null         $appManager The app version for versieSwPakket; 'dev' without it.
 	 */
 	public function __construct(
 		private readonly RecordStoreInterface $gateway,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
+		private readonly ThirdPartyTemplateRender $figures,
 		private readonly ?IAppManager $appManager = null,
 	) {
 	}//end __construct()
@@ -104,34 +108,72 @@ class ThirdPartyReportService {
 	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-001
 	 */
 	public function assemble(string $administrationId, int $year, string $userId): array {
-		$current = $this->reportOf(administrationId: $administrationId, year: $year);
-		if ($current !== null && (string)($current['status'] ?? '') !== 'concept') {
-			return ['status' => 'refused-not-concept', 'reportId' => (string)$current['id'], 'message' => 'Dit overzicht is al klaargezet of verzonden; heropen het eerst.'];
-		}
-
-		$totals = $this->totalsPerPayee(administrationId: $administrationId, year: $year);
-		if ($totals === []) {
-			return ['status' => 'nothing-to-report', 'reportId' => (string)($current['id'] ?? ''), 'message' => 'Er zijn in ' . $year . ' geen betalingen aan derden geregistreerd.'];
-		}
-
-		$run = new ThirdPartyReportRun();
+		$run = new Ib47MessageRun();
 		$run->administrationId = $administrationId;
 		$run->year = $year;
 		$run->userId = $userId;
-		$run->current = $current;
-		$run->totals = $totals;
+		$run->current = $this->reportOf(administrationId: $administrationId, year: $year);
+
+		$refusal = $this->loadTotals(run: $run);
+		if ($refusal !== null) {
+			return $refusal;
+		}
 
 		return $this->assembled(run: $run);
 	}//end assemble()
 
 	/**
+	 * Load the engine's totals per payee into the run. Answers the outcome that
+	 * stops assembling (the report is not in concept, the engine cannot render,
+	 * or nothing was paid), or null when the run can be assembled.
+	 *
+	 * @param Ib47MessageRun $run The run, with its administration, year and current report.
+	 *
+	 * @return array{status: string, reportId: string, message: string}|null
+	 */
+	private function loadTotals(Ib47MessageRun $run): ?array {
+		$reportId = (string)($run->current['id'] ?? '');
+		if ($run->current !== null && (string)($run->current['status'] ?? '') !== 'concept') {
+			return ['status' => 'refused-not-concept', 'reportId' => $reportId, 'message' => 'Dit overzicht is al klaargezet of verzonden; heropen het eerst.'];
+		}
+
+		if ($this->engineTotals(run: $run) === false) {
+			return ['status' => 'engine-unavailable', 'reportId' => $reportId, 'message' => 'De cijfers kunnen nu niet worden berekend; probeer het later opnieuw.'];
+		}
+
+		if ($run->totals === []) {
+			return ['status' => 'nothing-to-report', 'reportId' => $reportId, 'message' => 'Er zijn in ' . $run->year . ' geen betalingen aan derden geregistreerd.'];
+		}
+
+		return null;
+	}//end loadTotals()
+
+	/**
+	 * Put the report engine's totals per payee on the run; false, logged, when the engine cannot render them.
+	 *
+	 * @param Ib47MessageRun $run The run, with its administration and year.
+	 *
+	 * @return bool
+	 */
+	private function engineTotals(Ib47MessageRun $run): bool {
+		try {
+			$run->totals = $this->figures->totalsPerPayee(administrationId: $run->administrationId, year: $run->year);
+		} catch (RuntimeException $exception) {
+			$this->logger->warning('Third-party payments report: the report engine could not render the figures', ['exception' => $exception]);
+			return false;
+		}
+
+		return true;
+	}//end engineTotals()
+
+	/**
 	 * Build the lines, the findings and the message, and store the report.
 	 *
-	 * @param ThirdPartyReportRun $run The report being assembled.
+	 * @param Ib47MessageRun $run The report being assembled.
 	 *
 	 * @return array{status: string, reportId: string, lineCount: int, totalAmount: int, blockingFindings: int, warningFindings: int}
 	 */
-	private function assembled(ThirdPartyReportRun $run): array {
+	private function assembled(Ib47MessageRun $run): array {
 		$run->administration = ($this->gateway->findFiltered('hrAdministration', ['administrationId' => $run->administrationId])[0] ?? []);
 		$run->findings = $this->administrationFindings($run->administration);
 		$run->lines = $this->lines(run: $run);
@@ -153,11 +195,11 @@ class ThirdPartyReportService {
 	 * The report to store: what was stored, the year's figures, the message
 	 * when nothing blocks it, and the findings.
 	 *
-	 * @param ThirdPartyReportRun $run The report being assembled.
+	 * @param Ib47MessageRun $run The report being assembled.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function reportPayload(ThirdPartyReportRun $run): array {
+	private function reportPayload(Ib47MessageRun $run): array {
 		$payload = array_merge(($run->current ?? []), [
 			'administrationId' => $run->administrationId,
 			'year' => $run->year,
@@ -227,33 +269,6 @@ class ThirdPartyReportService {
 	}//end reportOf()
 
 	/**
-	 * The year's payments summed per payee, in cents, with the last
-	 * payment date, ordered by each payee's first payment.
-	 *
-	 * @param string $administrationId The administration.
-	 * @param int    $year             The year.
-	 *
-	 * @return array<string, array{cents: int, first: string, last: string}>
-	 */
-	private function totalsPerPayee(string $administrationId, int $year): array {
-		$totals = [];
-		foreach ($this->gateway->findFiltered('ThirdPartyPayment', ['administrationId' => $administrationId]) as $payment) {
-			$paidOn = (string)($payment['paidOn'] ?? '');
-			$payeeId = (string)($payment['payeeId'] ?? '');
-			if ($payeeId === '' || str_starts_with($paidOn, $year . '-') === false) {
-				continue;
-			}
-
-			$cents = ((int)round((float)($payment['amount'] ?? 0) * 100) + (int)round((float)($payment['expenseAllowance'] ?? 0) * 100));
-			$entry = ($totals[$payeeId] ?? ['cents' => 0, 'first' => $paidOn, 'last' => $paidOn]);
-			$totals[$payeeId] = ['cents' => ($entry['cents'] + $cents), 'first' => min($entry['first'], $paidOn), 'last' => max($entry['last'], $paidOn)];
-		}
-
-		uksort($totals, static fn (string $a, string $b): int => [$totals[$a]['first'], $a] <=> [$totals[$b]['first'], $b]);
-		return $totals;
-	}//end totalsPerPayee()
-
-	/**
 	 * What stops the administration itself from reporting.
 	 *
 	 * @param array<string, mixed> $administration The hrAdministration.
@@ -281,11 +296,11 @@ class ThirdPartyReportService {
 	 * One line per payee whose total is at least one euro; a payee that
 	 * cannot be reported adds a blocking finding instead.
 	 *
-	 * @param ThirdPartyReportRun $run The report being assembled; its findings are appended to.
+	 * @param Ib47MessageRun $run The report being assembled; its findings are appended to.
 	 *
 	 * @return list<array<string, string|int>>
 	 */
-	private function lines(ThirdPartyReportRun $run): array {
+	private function lines(Ib47MessageRun $run): array {
 		$lines = [];
 		foreach ($run->totals as $payeeId => $total) {
 			$amount = intdiv($total['cents'], 100);
@@ -324,12 +339,12 @@ class ThirdPartyReportService {
 	/**
 	 * The melding of one reportable payee.
 	 *
-	 * @param ThirdPartyReportRun $run   The report being assembled.
+	 * @param Ib47MessageRun $run   The report being assembled.
 	 * @param ReportedPayee       $payee The payee, with every required field.
 	 *
 	 * @return array<string, string|int>
 	 */
-	private static function line(ThirdPartyReportRun $run, ReportedPayee $payee): array {
+	private static function line(Ib47MessageRun $run, ReportedPayee $payee): array {
 		$row = (array)$payee->row;
 		$total = $run->totals[$payee->payeeId];
 
@@ -411,13 +426,13 @@ class ThirdPartyReportService {
 	 * The rendered, validated message and its delivery fields; a message
 	 * that does not validate adds a blocking finding instead.
 	 *
-	 * @param ThirdPartyReportRun $run The report being assembled; its findings are appended to.
+	 * @param Ib47MessageRun $run The report being assembled; its findings are appended to.
 	 *
 	 * @return array<string, string>
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) UbdMessage is a stateless renderer and validator.
 	 */
-	private function message(ThirdPartyReportRun $run): array {
+	private function message(Ib47MessageRun $run): array {
 		$now = new DateTimeImmutable('now', new DateTimeZone('Europe/Amsterdam'));
 		$leveringsId = 'UBD' . $run->year . $now->format('YmdHis');
 		$taxNumber = (string)$run->administration['loonheffingennummer'];
@@ -437,7 +452,7 @@ class ThirdPartyReportService {
 
 		$errors = UbdMessage::errors($xml);
 		if ($errors !== []) {
-			$this->logger->warning('ThirdPartyReportService: the UBD message does not validate: ' . implode('; ', $errors));
+			$this->logger->warning('Ib47MessageAdapter: the UBD message does not validate: ' . implode('; ', $errors));
 			$run->findings[] = ['kind' => 'message-invalid', 'severity' => 'blocking', 'message' => 'Het bericht voldoet niet aan het XSD van de Belastingdienst: ' . implode('; ', $errors)];
 			return [];
 		}

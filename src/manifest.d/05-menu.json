@@ -150,6 +150,12 @@
 					"route": "MijnAfdeling"
 				},
 				{
+					"id": "WhoIsAway",
+					"label": "Who is away",
+					"icon": "CalendarAccountOutline",
+					"route": "WhoIsAway"
+				},
+				{
 					"id": "MijnGoedkeuringen",
 					"label": "My approvals",
 					"icon": "ClipboardCheckOutline",

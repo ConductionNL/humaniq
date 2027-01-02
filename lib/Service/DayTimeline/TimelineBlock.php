@@ -50,4 +50,15 @@ final class TimelineBlock {
 	) {
 
 	}//end __construct()
+
+	/**
+	 * The block as a close-day row shows it: its span and its clock times.
+	 *
+	 * @return array{start: int, end: int, from: string, to: string}
+	 *
+	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-the-close-day-page-shall-show-the-days-proposal-per-object-req-dtl-cd-001
+	 */
+	public function toRowArray(): array {
+		return ['start' => $this->start, 'end' => $this->end, 'from' => date('H:i', $this->start), 'to' => date('H:i', $this->end)];
+	}//end toRowArray()
 }//end class

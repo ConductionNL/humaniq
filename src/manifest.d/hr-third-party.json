@@ -78,7 +78,7 @@
 				},
 				"allowCreate": true,
 				"description": "Every payment to a third-party payee, with the expense allowance paid on top. Both count towards the yearly report.",
-				"note": "filings-ib47 (2026-10-01): ThirdPartyPayment. ThirdPartyReportService sums them per payee and year."
+				"note": "filings-ib47 (2026-10-01): ThirdPartyPayment. The third-party-payments report template sums them per payee and year; Ib47MessageAdapter maps the totals into the IB47 message."
 			}
 		},
 		{

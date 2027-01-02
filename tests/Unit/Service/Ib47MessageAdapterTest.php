@@ -28,11 +28,14 @@ use DOMDocument;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\SettingsService;
-use OCA\Humaniq\Service\ThirdPartyReportService;
+use OCA\Humaniq\Service\Ib47MessageAdapter;
+use OCA\Humaniq\Service\ThirdPartyTemplateRender;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
+use OCA\Humaniq\Tests\Unit\Support\FakeReportEngine;
 use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
+use OCA\OpenRegister\Search\Service\Reporting\ReportTemplateGenerator;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -42,7 +45,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 /**
  * Design D2 (the report) over the real gateway and the real XSD.
  */
-class ThirdPartyReportServiceTest extends TestCase {
+class Ib47MessageAdapterTest extends TestCase {
 
 	/**
 	 * The in-memory register.
@@ -54,9 +57,9 @@ class ThirdPartyReportServiceTest extends TestCase {
 	/**
 	 * The subject.
 	 *
-	 * @var ThirdPartyReportService
+	 * @var Ib47MessageAdapter
 	 */
-	private ThirdPartyReportService $service;
+	private Ib47MessageAdapter $service;
 
 	/**
 	 * {@inheritDoc}
@@ -66,6 +69,7 @@ class ThirdPartyReportServiceTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->store = new FakeObjectStore();
+		FakeReportEngine::seedShippedTemplates($this->store);
 		$this->service = $this->serviceWithRelNr('SWO12345');
 
 		$this->store->seed('hrAdministration', 'adm-1', ['administrationId' => 'ADM-001', 'name' => 'Conduction Demo B.V.', 'loonheffingennummer' => '123456789L01', 'postalAddress' => 'Lauriergracht 14h, 1016 RL Amsterdam']);
@@ -255,8 +259,8 @@ class ThirdPartyReportServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testLongInitialsAreCut(): void {
-		self::assertSame('J.P.M-', ThirdPartyReportService::initials('J.P.M.A.'));
-		self::assertSame('J.P.', ThirdPartyReportService::initials(' J.P. '));
+		self::assertSame('J.P.M-', Ib47MessageAdapter::initials('J.P.M.A.'));
+		self::assertSame('J.P.', Ib47MessageAdapter::initials(' J.P. '));
 	}//end testLongInitialsAreCut()
 
 	/**
@@ -334,7 +338,7 @@ class ThirdPartyReportServiceTest extends TestCase {
 	public function testAMessageTheXsdRefusesIsNotStored(): void {
 		$this->amendPayee('payee-member', ['bsn' => '12345678X']);
 		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects(self::once())->method('warning')->with(self::stringStartsWith('ThirdPartyReportService: the UBD message does not validate: '));
+		$logger->expects(self::once())->method('warning')->with(self::stringStartsWith('Ib47MessageAdapter: the UBD message does not validate: '));
 
 		$outcome = $this->serviceWithRelNr('SWO12345', $logger)->assemble(administrationId: 'ADM-001', year: 2026, userId: 'payroll-1');
 
@@ -349,11 +353,12 @@ class ThirdPartyReportServiceTest extends TestCase {
 	 * A subject whose software relation number setting is the given value.
 	 *
 	 * @param string               $relNr  The ubd_relnr app config value.
-	 * @param LoggerInterface|null $logger The logger.
+	 * @param LoggerInterface|null          $logger  The logger.
+	 * @param ThirdPartyTemplateRender|null $figures The engine's totals per payee; over this test's store without it.
 	 *
-	 * @return ThirdPartyReportService
+	 * @return Ib47MessageAdapter
 	 */
-	private function serviceWithRelNr(string $relNr, ?LoggerInterface $logger = null): ThirdPartyReportService {
+	private function serviceWithRelNr(string $relNr, ?LoggerInterface $logger = null, ?ThirdPartyTemplateRender $figures = null): Ib47MessageAdapter {
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 		$gateway = new HoursRegisterGateway(
@@ -367,8 +372,49 @@ class ThirdPartyReportServiceTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn($relNr);
 
-		return new ThirdPartyReportService(gateway: $gateway, appConfig: $appConfig, logger: ($logger ?? new NullLogger()));
+		return new Ib47MessageAdapter(gateway: $gateway, appConfig: $appConfig, logger: ($logger ?? new NullLogger()), figures: ($figures ?? $this->engineRender(store: $this->store)));
 	}//end serviceWithRelNr()
+
+	/**
+	 * The report engine's render over a store.
+	 *
+	 * @param FakeObjectStore $store The store the engine reads.
+	 *
+	 * @return ThirdPartyTemplateRender
+	 */
+	private function engineRender(FakeObjectStore $store): ThirdPartyTemplateRender {
+		return new ThirdPartyTemplateRender(container: new FakeContainer([
+			'OCA\OpenRegister\Service\ObjectService' => $store,
+			ReportTemplateGenerator::class => new FakeReportEngine($store),
+		]));
+	}//end engineRender()
+
+	/**
+	 * The totals come from the template: two payees' payments of the year
+	 * give two lines and the summed whole euros.
+	 *
+	 * @return void
+	 */
+	public function testTheTotalsComeFromTheEngine(): void {
+		$outcome = $this->service->assemble('ADM-001', 2026, 'payroll-1');
+
+		self::assertSame(['assembled', 2, 1226], [$outcome['status'], $outcome['lineCount'], $outcome['totalAmount']]);
+	}//end testTheTotalsComeFromTheEngine()
+
+	/**
+	 * When the engine cannot render (the template is not installed), the
+	 * service says so and stores nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnEngineThatCannotRenderStoresNothing(): void {
+		$service = $this->serviceWithRelNr(relNr: 'SWO12345', figures: $this->engineRender(store: new FakeObjectStore()));
+
+		$outcome = $service->assemble('ADM-001', 2026, 'payroll-1');
+
+		self::assertSame('engine-unavailable', $outcome['status']);
+		self::assertSame([], $this->rowsOf('ThirdPartyReport'));
+	}//end testAnEngineThatCannotRenderStoresNothing()
 
 	/**
 	 * The meldingsIDs of the stored message.
