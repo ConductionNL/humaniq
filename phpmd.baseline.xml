@@ -24,7 +24,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/LeaveCalendarService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/LeaveCalendarService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/LeaveCalendarService.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/PayTransparencyService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/PayrollGLPostService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/PayrollGLPostService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/PayrollNetPayService.php"/>
