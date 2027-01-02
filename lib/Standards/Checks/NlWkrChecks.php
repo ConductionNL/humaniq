@@ -270,6 +270,8 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 * missing table degrades the predicate to its built-in fallback rather
 	 * than crashing the audit (the NlEngineChecks resilience precedent).
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables is a pure value-object factory with static load/fromDocument/isBundled, the precedent PayrollRunService and NlPayrollChecks already use.
+	 *
 	 * @return TaxTables
 	 */
 	private static function tables(): TaxTables {
