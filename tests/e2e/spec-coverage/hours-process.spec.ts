@@ -366,7 +366,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 				"MyHrGroup",
 			)
 		).click();
-		await expect(page).toHaveURL(/\/my\/urenstaten$/, {
+		await expect(page).toHaveURL(/\/my\/timesheets$/, {
 			timeout: 15_000,
 		});
 		// Time entries live under the scheduling group now, not under leave and

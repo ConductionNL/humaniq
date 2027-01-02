@@ -223,7 +223,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 
 		// And the children are still real links, not decoration.
 		await child.click();
-		await expect(page).toHaveURL(/\/my\/uren$/, { timeout: 15_000 });
+		await expect(page).toHaveURL(/\/my\/hours$/, { timeout: 15_000 });
 	});
 
 	// Scenario: Widgets show only the caller's rows
@@ -325,7 +325,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 		await expect(
 			page,
 			"the stale path resolves instead of falling through to the catch-all",
-		).toHaveURL(/\/apps\/humaniq\/my\/gebruikelijk-loon$/, {
+		).toHaveURL(/\/apps\/humaniq\/my\/usual-wage$/, {
 			timeout: 15_000,
 		});
 		await expect(

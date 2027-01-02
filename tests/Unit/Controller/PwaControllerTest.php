@@ -112,6 +112,7 @@ class PwaControllerTest extends TestCase {
 		self::assertSame('Mijn HR', $manifest['name']);
 		self::assertSame('Mijn HR', $manifest['short_name']);
 		self::assertSame('/apps/humaniq/my', $manifest['start_url']);
+		self::assertSame('/apps/humaniq/mijn', $manifest['id']);
 		self::assertSame('/apps/humaniq/', $manifest['scope']);
 		self::assertSame('standalone', $manifest['display']);
 		self::assertSame('#00679e', $manifest['theme_color']);

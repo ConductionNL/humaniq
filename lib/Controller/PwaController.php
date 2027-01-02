@@ -88,7 +88,9 @@ class PwaController extends Controller {
 		$manifest = [
 			'name' => 'Mijn HR',
 			'short_name' => 'Mijn HR',
-			'id' => $scope.'my',
+			// The installed app's identity stays what it was before the routes went
+			// English: a changed id makes browsers treat it as a second installed app.
+			'id' => $scope.'mijn',
 			'start_url' => $scope.'my',
 			'scope' => $scope,
 			'display' => 'standalone',

@@ -115,6 +115,7 @@ class StaticManifestTest extends TestCase {
 		self::assertSame($webroot.'/index.php/apps/humaniq/my', $start);
 		self::assertSame($webroot.'/index.php/apps/humaniq/', $scope);
 		self::assertStringStartsWith($scope, $start);
-		self::assertSame($start, $this->resolve(base: $manifestPath, relative: $manifest['id']));
+		// The id keeps the identity of the app as installed before the routes went English.
+		self::assertSame($webroot.'/index.php/apps/humaniq/mijn', $this->resolve(base: $manifestPath, relative: $manifest['id']));
 	}//end testItOpensMijnInsideTheAppScope()
 }//end class
