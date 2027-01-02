@@ -250,20 +250,45 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 * @return array<string, mixed> Stamps to merge, and `decision` (`step`, `decision`) when a decision was made.
 	 */
 	private function stampEdge(array $incoming, array $stored): array {
-		$from = strtolower(trim((string)($stored['status'] ?? '')));
-		$to   = strtolower(trim((string)($incoming['status'] ?? '')));
-		if ($from === $to) {
+		$to = $this->statusOf(request: $incoming);
+		if ($this->statusOf(request: $stored) === $to) {
 			return [];
 		}
 
-		return match ($to) {
-			'submitted' => ['submittedAt' => $this->now(), 'approvedBy' => null, 'approvedAt' => null],
+		if ($to === 'submitted') {
+			return ['submittedAt' => $this->now(), 'approvedBy' => null, 'approvedAt' => null];
+		}
+
+		return $this->decisionEdge(incoming: $incoming, stored: $stored);
+	}//end stampEdge()
+
+	/**
+	 * The stamps of a status change that records a decision: an approval, a verdict or a withdrawal.
+	 *
+	 * @param array<string, mixed> $incoming The incoming payload.
+	 * @param array<string, mixed> $stored   The stored request.
+	 *
+	 * @return array<string, mixed> Stamps to merge, and `decision` when a decision was made.
+	 */
+	private function decisionEdge(array $incoming, array $stored): array {
+		return match ($this->statusOf(request: $incoming)) {
 			'manager-approved' => $this->managerApproval(incoming: $incoming, stored: $stored),
 			'approved', 'rejected' => $this->verdict(incoming: $incoming, stored: $stored),
 			'withdrawn' => ['decision' => ['step' => 'employee', 'decision' => 'withdrawn']],
 			default => [],
 		};
-	}//end stampEdge()
+	}//end decisionEdge()
+
+	/**
+	 * The lowercase, trimmed status of a leave request payload.
+	 *
+	 * @param array<string, mixed> $request The request as incoming or stored.
+	 *
+	 * @return string
+	 */
+	private function statusOf(array $request): string {
+		return strtolower(trim((string)($request['status'] ?? '')));
+	}//end statusOf()
 
 	/**
 	 * The stamps of the manager's approval of a request that still needs HR.
