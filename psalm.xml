@@ -37,6 +37,9 @@
         <file name="tests/stubs/OpenRegisterObjectEventsStub.php" />
         <!-- OpenRegister's notification recipient resolver contract, the same stub the tests load. -->
         <file name="tests/stubs/OpenRegisterRecipientResolverStub.php" />
+        <!-- OpenRegister's file value objects (FileTarget, FileUpload), the same stubs the tests load. -->
+        <file name="tests/stubs/OpenRegister/Service/File/FileTarget.php" />
+        <file name="tests/stubs/OpenRegister/Service/File/FileUpload.php" />
     </stubs>
     <issueHandlers>
         <UndefinedDocblockClass errorLevel="suppress"/>
