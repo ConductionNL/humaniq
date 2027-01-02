@@ -69,7 +69,7 @@ test.describe("hours — linking a general entry to its object", () => {
 		const probe = await (await api.get(`${HUMANIQ_API}/time-entries/host-objects`, { headers: HEADERS, params: { text: "a" } })).json();
 		test.skip(probe.results.length === 0, "no provider app holds an object to link on this instance");
 
-		await page.goto(`${NC_URL}/index.php/apps/humaniq/mijn/uren`);
+		await page.goto(`${NC_URL}/index.php/apps/humaniq/my/hours`);
 		const linker = page.getByTestId("general-entry-linker");
 		await expect(linker).toBeVisible({ timeout: 30_000 });
 

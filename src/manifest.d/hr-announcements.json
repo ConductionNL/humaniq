@@ -1,7 +1,7 @@
 {
 	"pages": [
 		{
-			"id": "MijnMededelingen",
+			"id": "MyAnnouncements",
 			"route": "/my-announcements",
 			"type": "dashboard",
 			"title": "My announcements",

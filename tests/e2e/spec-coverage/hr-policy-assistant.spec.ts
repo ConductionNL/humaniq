@@ -84,7 +84,7 @@ async function toolNames(admin: APIRequestContext): Promise<string[]> {
  * @return The answer bubble.
  */
 async function ask(page: Page, question: string) {
-	await page.goto(`${APP_URL}/mijn`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${APP_URL}/my`, { waitUntil: 'domcontentloaded' })
 	await page.getByRole('button', { name: 'Open AI chat' }).click()
 	const input = page.getByRole('textbox', { name: 'Message input' })
 	await expect(input, 'the companion opens').toBeVisible({ timeout: 30_000 })

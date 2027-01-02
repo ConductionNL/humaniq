@@ -72,7 +72,7 @@ Rows: `hir-referrals` (humaniq matrix).
 - **GIVEN** an employee without HR rights and a published vacancy
 - **WHEN** they refer "Ahmed Yilmaz" with his e-mail and tick that he agreed
 - **THEN** HR finds a new application from Ahmed Yilmaz with source referral and the
-  employee as referrer, and the employee's `MijnAanbevelingen` shows it as `nieuw`
+  employee as referrer, and the employee's `MyReferrals` shows it as `nieuw`
 
 @e2e exclude the application is created by the server-side listener; covered by CandidateAssessmentListenersTest::testAReferralCreatesTheApplication and ::testTheReferralFollowsTheApplicationStatus
 

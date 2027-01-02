@@ -12,8 +12,8 @@
 		"route": "/payroll/proforma"
 	},
 	{
-		"id": "MijnGebruikelijkLoon",
-		"route": "/mijn/gebruikelijk-loon"
+		"id": "MyUsualWage",
+		"route": "/my/usual-wage"
 	},
 	{
 		"id": "Flows",
@@ -44,19 +44,19 @@
 		"route": "/features-roadmap"
 	},
 	{
-		"id": "MijnGoedkeuringen",
+		"id": "MyApprovals",
 		"route": "/my-approvals"
 	},
 	{
-		"id": "MijnDagAfsluiten",
-		"route": "/mijn/dag-afsluiten"
+		"id": "MyCloseDay",
+		"route": "/my/close-day"
 	},
 	{
-		"id": "MijnAfdeling",
+		"id": "MyDepartment",
 		"route": "/my-department"
 	},
 	{
-		"id": "MijnAfdelingUnit",
+		"id": "MyDepartmentUnit",
 		"route": "/my-department/:id"
 	},
 	{
@@ -72,7 +72,7 @@
 		"route": "/configuratie/administraties"
 	},
 	{
-		"id": "MijnMededelingen",
+		"id": "MyAnnouncements",
 		"route": "/my-announcements"
 	},
 	{
@@ -92,8 +92,8 @@
 		"route": "/vacancies/:id"
 	},
 	{
-		"id": "MijnAanbevelingen",
-		"route": "/mijn/aanbevelingen"
+		"id": "MyReferrals",
+		"route": "/my/referrals"
 	},
 	{
 		"id": "AttendanceToday",
@@ -256,8 +256,8 @@
 		"route": "/timesheets/:id"
 	},
 	{
-		"id": "MijnUren",
-		"route": "/mijn/uren"
+		"id": "MyHours",
+		"route": "/my/hours"
 	},
 	{
 		"id": "BillableHours",
@@ -280,8 +280,8 @@
 		"route": "/reports/pay-transparency"
 	},
 	{
-		"id": "MijnHr",
-		"route": "/mijn"
+		"id": "MyHr",
+		"route": "/my"
 	},
 	{
 		"id": "Integrations",
@@ -304,8 +304,8 @@
 		"route": "/manager-deputies/:id"
 	},
 	{
-		"id": "MijnUrenstaten",
-		"route": "/mijn/urenstaten"
+		"id": "MyTimesheets",
+		"route": "/my/timesheets"
 	},
 	{
 		"id": "EmployeeCompetences",
@@ -596,8 +596,8 @@
 		"route": "/leave-transactions/:id"
 	},
 	{
-		"id": "MijnVerlofKopenVerkopen",
-		"route": "/mijn/verlof-kopen-verkopen"
+		"id": "MyLeaveTrading",
+		"route": "/my/leave-trading"
 	},
 	{
 		"id": "IkbSpendRequests",
@@ -620,8 +620,8 @@
 		"route": "/loonbeslagen"
 	},
 	{
-		"id": "MijnLoonstroken",
-		"route": "/mijn/loonstroken"
+		"id": "MyPayslips",
+		"route": "/my/payslips"
 	},
 	{
 		"id": "Employees",
@@ -676,8 +676,8 @@
 		"route": "/key-results/:id"
 	},
 	{
-		"id": "MijnDoelen",
-		"route": "/mijn/doelen"
+		"id": "MyGoals",
+		"route": "/my/goals"
 	},
 	{
 		"id": "Onboardings",
@@ -752,8 +752,8 @@
 		"route": "/reviews/:id"
 	},
 	{
-		"id": "MijnBeoordelingen",
-		"route": "/mijn/beoordelingen"
+		"id": "MyReviews",
+		"route": "/my/reviews"
 	},
 	{
 		"id": "RelationsCases",

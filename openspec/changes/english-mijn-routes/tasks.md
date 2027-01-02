@@ -1,0 +1,4 @@
+- [x] List every Mijn page id and route in the manifest and its fragments
+- [x] Rename the ids and routes to English and add redirects from the old routes
+- [x] Update the menu, tests and in-app links
+- [x] Check the OpenSpec scenarios that name a Dutch route, and update them

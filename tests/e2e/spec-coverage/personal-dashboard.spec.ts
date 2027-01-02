@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Personal-dashboard journeys (gate-19 spec coverage) for the OpenSpec change
- * `humaniq-personal-dashboard` — the caller-scoped `MijnHr` dashboard at `/mijn`,
+ * `humaniq-personal-dashboard` — the caller-scoped `MyHr` dashboard at `/my`,
  * the `Mijn HR` menu group routing to it while keeping its children, and the
- * `/mijn-hr/gebruikelijk-loon` → `/mijn/gebruikelijk-loon` redirect.
+ * `/mijn-hr/gebruikelijk-loon` → `/my/usual-wage` redirect.
  *
  * Every NON-excluded scenario of the change's spec deltas is referenced here
  * by its verbatim name (the excluded ones carry a reason-bearing
@@ -99,7 +99,7 @@ const HEADERS = {
 	"Content-Type": "application/json",
 };
 
-/** The six manifest widget ids of the MijnHr page, in layout order. */
+/** The six manifest widget ids of the MyHr page, in layout order. */
 const WIDGET_IDS = [
 	"uren-maand",
 	"declaraties",
@@ -131,7 +131,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 	// navigates to the dashboard, AND the children stay reachable behind the
 	// chevron. Asserted through the nav a user actually clicks, never from the
 	// manifest.)
-	test("the Mijn HR group title navigates to /mijn and the six widgets render", async ({
+	test("the Mijn HR group title navigates to /my and the six widgets render", async ({
 		page,
 	}) => {
 		await page.goto("/index.php/apps/humaniq/", {
@@ -153,16 +153,16 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 		expect(
 			firstTwo,
 			"Dashboard is the first entry and Mijn HR the second",
-		).toEqual(["cn-nav-entry-Dashboard", "cn-nav-entry-MijnHrGroup"]);
+		).toEqual(["cn-nav-entry-Dashboard", "cn-nav-entry-MyHrGroup"]);
 
 		// The group is ROUTED, not a bare parent. `data-cn-route` is emitted
 		// only for an entry that carries a route, so its presence IS the claim;
 		// a sibling group with children and no route is the in-nav control.
-		const group = navEntry(page, "MijnHrGroup");
+		const group = navEntry(page, "MyHrGroup");
 		await expect(
 			group,
 			"the personal group carries a route",
-		).toHaveAttribute("data-cn-route", "MijnHr");
+		).toHaveAttribute("data-cn-route", "MyHr");
 		await expect(
 			navEntry(page, "EmployeesGroup"),
 			"control: a route-less group with children carries no data-cn-route",
@@ -173,9 +173,9 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 		await expect(
 			page,
 			"the group title lands on the personal dashboard",
-		).toHaveURL(/\/apps\/humaniq\/mijn$/, { timeout: 15_000 });
+		).toHaveURL(/\/apps\/humaniq\/my$/, { timeout: 15_000 });
 		await expect(
-			page.locator('[data-testid-page-id="MijnHr"]'),
+			page.locator('[data-testid-page-id="MyHr"]'),
 		).toBeVisible({ timeout: 15_000 });
 
 		// All six widgets are placed and rendered.
@@ -198,8 +198,8 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 		await gotoRoute(page, "/timesheets");
 		const urlBefore = page.url();
 
-		const group = navEntry(page, "MijnHrGroup");
-		const child = group.locator('a[href$="/mijn/uren"]');
+		const group = navEntry(page, "MyHrGroup");
+		const child = group.locator('a[href$="/my/hours"]');
 		const chevron = group.locator("button.icon-collapse").first();
 
 		const startedVisible = await child.isVisible();
@@ -223,7 +223,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 
 		// And the children are still real links, not decoration.
 		await child.click();
-		await expect(page).toHaveURL(/\/mijn\/uren$/, { timeout: 15_000 });
+		await expect(page).toHaveURL(/\/my\/hours$/, { timeout: 15_000 });
 	});
 
 	// Scenario: Widgets show only the caller's rows
@@ -261,7 +261,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 				"exactly one seeded 2026 balance is linked to the acting account",
 			).toBe(1);
 
-			await gotoRoute(page, "/mijn");
+			await gotoRoute(page, "/my");
 			const verlofsaldo = widget(page, "verlofsaldo");
 			await expect(verlofsaldo).toBeVisible({ timeout: 15_000 });
 			// The unstamped rows are not merely last — they are absent.
@@ -283,7 +283,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 	test("the pending-approvals tile always renders a number and opens the approval queue", async ({
 		page,
 	}) => {
-		await gotoRoute(page, "/mijn");
+		await gotoRoute(page, "/my");
 
 		const tile = widget(page, "te-beoordelen");
 		await expect(tile).toBeVisible({ timeout: 15_000 });
@@ -311,7 +311,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 	// src/main.js, asserted through a real browser navigation to the OLD path.
 	// The page itself is `visibleIf`-gated in the MENU only; the ROUTE stays
 	// reachable by URL in every administration mode.)
-	test("the legacy gebruikelijk-loon path redirects under the /mijn prefix", async ({
+	test("the legacy gebruikelijk-loon path redirects under the /my prefix", async ({
 		page,
 	}) => {
 		const base = await appBase(page);
@@ -325,11 +325,11 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 		await expect(
 			page,
 			"the stale path resolves instead of falling through to the catch-all",
-		).toHaveURL(/\/apps\/humaniq\/mijn\/gebruikelijk-loon$/, {
+		).toHaveURL(/\/apps\/humaniq\/my\/usual-wage$/, {
 			timeout: 15_000,
 		});
 		await expect(
-			page.locator('[data-testid-page-id="MijnGebruikelijkLoon"]'),
+			page.locator('[data-testid-page-id="MyUsualWage"]'),
 			"and the gebruikelijk-loon dashboard actually renders",
 		).toBeVisible({ timeout: 15_000 });
 	});

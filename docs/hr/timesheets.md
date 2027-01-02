@@ -21,7 +21,7 @@ granularities**, both as OpenRegister objects in the `hrmq` register:
 
 ## Booking
 
-Employees book hours on **Mijn uren** (`/mijn/uren`) with a six-field
+Employees book hours on **Mijn uren** (`/my/hours`) with a six-field
 form: start, end, break, description, project, billable. Everything else
 is resolved server-side: the employee record from the signed-in account,
 `userId` and `administrationId` from that employee, and `costCenter`
@@ -101,9 +101,9 @@ rather than allowed.
 All pages are declarative manifest pages rendered generically by
 `@conduction/nextcloud-vue` — no bespoke Vue components:
 
-- `MijnUren` (`/mijn/uren`) — the employee's own bookings, with the
+- `MyHours` (`/my/hours`) — the employee's own bookings, with the
   six-field booking form.
-- `MijnUrenstaten` (`/mijn/urenstaten`) — the employee's own timesheets,
+- `MyTimesheets` (`/my/timesheets`) — the employee's own timesheets,
   read-only; submission happens on the detail page.
 - `TimeEntries` (`/time-entries`) — the HR booking index over all
   entries in the administration.

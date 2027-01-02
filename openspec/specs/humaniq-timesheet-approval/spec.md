@@ -87,8 +87,8 @@ when the acting user or the claiming employee cannot be identified, the transiti
 
 The system SHALL surface the hours process through declarative manifest pages rendered
 generically by the `@conduction/nextcloud-vue` library — NOT bespoke Vue components — authored
-as manifest fragments (`src/manifest.d/`). The page set SHALL comprise: `MijnUren`
-(`/mijn/uren`, TimeEntry booking, Add enabled), `MijnUrenstaten` (`/mijn/urenstaten`,
+as manifest fragments (`src/manifest.d/`). The page set SHALL comprise: `MyHours`
+(`/my/hours`, TimeEntry booking, Add enabled), `MyTimesheets` (`/my/timesheets`,
 read-only own Timesheets), `TimeEntries` (`/time-entries`, HR booking index),
 `TimeEntryDetail` (`/time-entries/:id`), `Timesheets` (`/timesheets`, HR aggregate index with
 Add disabled — timesheets are server-created), `TimesheetApproval` (`/timesheets/approval`,
@@ -123,7 +123,7 @@ change's design.md Decision 8.
 
 #### Scenario: The booking form is an allowlist
 
-- GIVEN the `MijnUren` page
+- GIVEN the `MyHours` page
 - WHEN the employee opens the create dialog
 - THEN the form MUST show exactly `startedAt`, `endedAt`, `breakMinutes`, `description`,
   `activityCode`, `projectId`, `billable` (`activityCode` books non-project time,

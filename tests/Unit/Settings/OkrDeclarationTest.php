@@ -180,7 +180,7 @@ class OkrDeclarationTest extends TestCase {
 	}//end testObjectiveDetailListsKeyResultsAndDrivesTheLifecycle()
 
 	/**
-	 * MijnDoelen filters objectives on the current user.
+	 * MyGoals filters objectives on the current user.
 	 *
 	 * @return void
 	 */
@@ -188,7 +188,7 @@ class OkrDeclarationTest extends TestCase {
 		$instances = $this->load('src/manifest.d/hr-okr.json')['pageInstances'];
 		$mine      = null;
 		foreach ($instances as $instance) {
-			if ($instance['params']['id'] === 'MijnDoelen') {
+			if ($instance['params']['id'] === 'MyGoals') {
 				$mine = $instance;
 			}
 		}
@@ -267,9 +267,9 @@ class OkrDeclarationTest extends TestCase {
 		self::assertNotContains('ObjectiveDetail', $topLevel);
 		$okrEntries = array_filter(
 			$this->flatMenu($manifest['menu']),
-			static fn (array $item): bool => in_array($item['route'] ?? null, ['ObjectiveDetail', 'KeyResultDetail', 'MijnDoelen'], true)
+			static fn (array $item): bool => in_array($item['route'] ?? null, ['ObjectiveDetail', 'KeyResultDetail', 'MyGoals'], true)
 		);
-		self::assertSame(['MijnDoelen'], array_values(array_column($okrEntries, 'route')), 'the only OKR menu entry is the Mijn HR child');
+		self::assertSame(['MyGoals'], array_values(array_column($okrEntries, 'route')), 'the only OKR menu entry is the Mijn HR child');
 	}//end testThePersonnelDossierAnchorsTheObjectivesRow()
 
 	/**

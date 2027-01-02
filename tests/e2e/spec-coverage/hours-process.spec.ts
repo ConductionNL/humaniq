@@ -329,13 +329,13 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		await expect(page).toHaveURL(/\/apps\/humaniq\/timesheets$/, {
 			timeout: 15_000,
 		});
-		// New menu leaves: MijnUrenstaten directly under Mijn uren, TimeEntries
+		// New menu leaves: MyTimesheets directly under Mijn uren, TimeEntries
 		// (Urenboekingen) before Urenstaten. Click-through proves reachable.
 		// A fresh session starts with the nav GROUPS COLLAPSED (children exist
 		// but are hidden), so do what a user does: expand the group first.
 		// Expand via the group's CHEVRON, never its title: Mijn HR is a routed
 		// group (humaniq-personal-dashboard), so clicking its title navigates to
-		// /mijn instead of toggling. The chevron is the only affordance that
+		// /my instead of toggling. The chevron is the only affordance that
 		// toggles for both routed and route-less groups, and targeting it by
 		// the group's data-testid keeps this independent of the label language.
 		//
@@ -363,10 +363,10 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		await (
 			await revealNavLeaf(
 				/^(My timesheets|Mijn urenstaten)$/,
-				"MijnHrGroup",
+				"MyHrGroup",
 			)
 		).click();
-		await expect(page).toHaveURL(/\/mijn\/urenstaten$/, {
+		await expect(page).toHaveURL(/\/my\/timesheets$/, {
 			timeout: 15_000,
 		});
 		// Time entries live under the scheduling group now, not under leave and
@@ -383,19 +383,19 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 
 	// Scenario: The booking form is an allowlist
 	// Scenario: The booking form offers no ledger fields
-	// (humaniq-timesheet-approval + employer-hourly-cost-rate — the MijnUren
+	// (humaniq-timesheet-approval + employer-hourly-cost-rate — the MyHours
 	// create dialog shows EXACTLY the six self-service fields; identity,
 	// process and ledger fields are asserted ABSENT, not merely unexpected.)
-	test("MijnUren create dialog shows exactly the seven booking fields", async ({
+	test("MyHours create dialog shows exactly the seven booking fields", async ({
 		page,
 	}) => {
-		await gotoRoute(page, "/mijn/uren");
+		await gotoRoute(page, "/my/hours");
 		const addBtn = page
 			.getByRole("button", { name: /Add Time entry/i })
 			.first();
 		await expect(
 			addBtn,
-			"MijnUren must offer Add (actionToggles.showAdd)",
+			"MyHours must offer Add (actionToggles.showAdd)",
 		).toBeVisible({ timeout: 20_000 });
 		await addBtn.click();
 		const dialog = appDialog(page);
@@ -482,7 +482,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 	test("Mijn pages list only the signed-in user's records (fail-closed)", async ({
 		page,
 	}) => {
-		await gotoRoute(page, "/mijn/uren");
+		await gotoRoute(page, "/my/hours");
 		const content = page.locator("#app-content, .app-content").first();
 		await expect(
 			content,
@@ -497,7 +497,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 			"bakker's booking (userId null) must NOT leak",
 		).not.toContainText("gecorrigeerde boeking");
 
-		await gotoRoute(page, "/mijn/urenstaten");
+		await gotoRoute(page, "/my/timesheets");
 		await expect(
 			content,
 			"jansen's 152h timesheet must render",
@@ -513,10 +513,10 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 	});
 
 	// Scenario: Payslip page offers no authoring
-	// (mijn-hr-self-service — MijnLoonstroken stays a read-only list: no Add
+	// (mijn-hr-self-service — MyPayslips stays a read-only list: no Add
 	// button and no edit/delete row actions.)
-	test("MijnLoonstroken offers no authoring affordance", async ({ page }) => {
-		await gotoRoute(page, "/mijn/loonstroken");
+	test("MyPayslips offers no authoring affordance", async ({ page }) => {
+		await gotoRoute(page, "/my/payslips");
 		const content = page.locator("#app-content, .app-content").first();
 		await expect(
 			content,
@@ -532,12 +532,12 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 	// Scenario: Booking hours needs no identity fields
 	// (time-entry-capture + mijn-hr-self-service — the booking is made
 	// through the real create dialog with ONLY the six form fields; the
-	// entry appears on MijnUren with the server-derived 8.00 hours, proving
+	// entry appears on MyHours with the server-derived 8.00 hours, proving
 	// employee/user/administration resolution happened server-side.)
-	test("booking through the MijnUren dialog creates a TimeEntry with derived hours", async ({
+	test("booking through the MyHours dialog creates a TimeEntry with derived hours", async ({
 		page,
 	}) => {
-		await gotoRoute(page, "/mijn/uren");
+		await gotoRoute(page, "/my/hours");
 		await page
 			.getByRole("button", { name: /Add Time entry/i })
 			.first()
@@ -590,17 +590,17 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		const content = page.locator("#app-content, .app-content").first();
 		await expect(
 			content,
-			"the new booking must appear on MijnUren",
+			"the new booking must appear on MyHours",
 		).toContainText(`Geboekt via e2e ${RUN_ID}`, { timeout: 20_000 });
 	});
 
 	// Scenario: Booking updates the running total before submission
 	// (time-entry-capture — the auto-created 2026-07 draft timesheet appears
-	// on MijnUrenstaten carrying the recomputed aggregate BEFORE any submit.)
-	test("the auto-created timesheet lists the running total on MijnUrenstaten", async ({
+	// on MyTimesheets carrying the recomputed aggregate BEFORE any submit.)
+	test("the auto-created timesheet lists the running total on MyTimesheets", async ({
 		page,
 	}) => {
-		await gotoRoute(page, "/mijn/urenstaten");
+		await gotoRoute(page, "/my/timesheets");
 		const row = page
 			.locator("#app-content tr, .app-content tr")
 			.filter({ hasText: "2026-07" })
@@ -631,7 +631,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 	test("submitting the draft timesheet stamps submittedAt", async ({
 		page,
 	}) => {
-		await gotoRoute(page, "/mijn/urenstaten");
+		await gotoRoute(page, "/my/timesheets");
 		const row = page
 			.locator("#app-content tr, .app-content tr")
 			.filter({ hasText: "2026-07" })
@@ -776,7 +776,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 	test("a booking whose end precedes its start is refused", async ({
 		page,
 	}) => {
-		await gotoRoute(page, "/mijn/uren");
+		await gotoRoute(page, "/my/hours");
 		await page
 			.getByRole("button", { name: /Add Time entry/i })
 			.first()

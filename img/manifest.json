@@ -2,7 +2,7 @@
 	"name": "Mijn HR",
 	"short_name": "Mijn HR",
 	"id": "../../../index.php/apps/humaniq/mijn",
-	"start_url": "../../../index.php/apps/humaniq/mijn",
+	"start_url": "../../../index.php/apps/humaniq/my",
 	"scope": "../../../index.php/apps/humaniq/",
 	"display": "standalone",
 	"background_color": "#00679e",

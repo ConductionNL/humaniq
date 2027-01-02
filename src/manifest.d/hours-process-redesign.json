@@ -176,8 +176,8 @@
 			"register": "humaniq",
 			"schema": "Timesheet",
 			"params": {
-				"id": "MijnUrenstaten",
-				"route": "/mijn/urenstaten",
+				"id": "MyTimesheets",
+				"route": "/my/timesheets",
 				"title": "My timesheets",
 				"columns": [
 					"period",
@@ -202,7 +202,7 @@
 					"showDeleteAction": false,
 					"showCopyAction": false
 				},
-				"note": "hrmq-hours-process-redesign (design.md Decision 8): the employee's read-only list of their own period aggregates, per the MijnLoonstroken precedent (REQ-MHS-004) — timesheets are server-created by the booking flow (find-or-create on the entry's startedAt month), and submission happens through the lifecycle actions on TimesheetDetail. Fail-closed @me filter: rows whose employee has no linked account keep userId null and never appear here (REQ-MHS-002)."
+				"note": "hrmq-hours-process-redesign (design.md Decision 8): the employee's read-only list of their own period aggregates, per the MyPayslips precedent (REQ-MHS-004) — timesheets are server-created by the booking flow (find-or-create on the entry's startedAt month), and submission happens through the lifecycle actions on TimesheetDetail. Fail-closed @me filter: rows whose employee has no linked account keep userId null and never appear here (REQ-MHS-002)."
 			}
 		}
 	]

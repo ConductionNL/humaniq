@@ -186,7 +186,7 @@ export default {
 	MyHoursTimer: {
 		kind: 'page',
 		component: MyHoursTimer,
-		_note: 'An index page has no declarative primitive for the caller\'s running timer: it is one row resolved server-side from the caller, read and stopped through GET/POST /api/time-entries/timer*, and a deep link must start one only when none runs. Mounted through the MijnUren page\'s below-header slot.',
+		_note: 'An index page has no declarative primitive for the caller\'s running timer: it is one row resolved server-side from the caller, read and stopped through GET/POST /api/time-entries/timer*, and a deep link must start one only when none runs. Mounted through the MyHours page\'s below-header slot.',
 	},
 	AdministrationSwitcher: {
 		kind: 'page',

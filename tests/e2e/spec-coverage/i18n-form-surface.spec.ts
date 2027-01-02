@@ -202,7 +202,7 @@ test.describe("i18n form surface — a form reads in the session language", () =
 	// @e2e humaniq-i18n-form-surface::a-dutch-session-reads-a-dutch-form
 	test("a Dutch session reads Dutch field labels", async ({ page }) => {
 		await setLanguage(api, "nl");
-		await openCreateForm(page, "/mijn/uren");
+		await openCreateForm(page, "/my/hours");
 
 		await expect(fieldFor(page, "breakMinutes")).toContainText(
 			/Pauze \(minuten\)/i,
@@ -228,7 +228,7 @@ test.describe("i18n form surface — a form reads in the session language", () =
 		page,
 	}) => {
 		await setLanguage(api, "en");
-		await openCreateForm(page, "/mijn/uren");
+		await openCreateForm(page, "/my/hours");
 
 		await expect(fieldFor(page, "breakMinutes")).toContainText(
 			"Break (minutes)",

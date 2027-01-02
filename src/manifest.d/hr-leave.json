@@ -400,7 +400,7 @@
 				"dataIcon": "SwapHorizontal",
 				"relatedTitle": "Related",
 				"gridHeight": 9,
-				"note": "leave-buy-sell (2026-07-15): the IKB-style buy/sell request (ADR-001 Rule 6 — reached from EmployeeDetail's emp-leave-transactions row, MijnVerlofKopenVerkopen, or the deepLink; deliberately NOT a menu child, the CompAdjustmentDetail/PerformanceReviewDetail/TimesheetDetail convention). The 'Transactie' data widget carries transactionType/year/leaveType/hours/hourlyRate/settledAmount/settlementPeriod/status/rejectionReason/settledAt, excluding employeeId/settlementPayrollRunId (Related resolves and links both by name). lifecycleActions expose ONLY submit/approve/reject (hr-leave.json) — approve is guarded server-side by LeaveBuySellApprovalGuard (delegates to the reused NoSelfApprovalGuard, then for a sell denies unless the referenced LeaveBalance has sufficient bovenwettelijkHours); reject is guarded by NoSelfApprovalGuard directly. settle is deliberately NOT exposed as a plain lifecycleActions button: the balance write (LeaveBalance.bovenwettelijkHours -- never entitledHours/usedHours) lives inside LeaveBuySellSettlementService, and LeaveSettlementPeriodGuard alone is read-only, so a bare declarative transition would flip status to settled without ever adjusting the balance (the CompAdjustmentDetail orphaned-capability trap, verbatim) — the ONLY settle path is the guarded 'Verrekenen' api-call action (POST /api/leave/settle, LeaveController::settle). Audit history is a sidebar tab.",
+				"note": "leave-buy-sell (2026-07-15): the IKB-style buy/sell request (ADR-001 Rule 6 — reached from EmployeeDetail's emp-leave-transactions row, MyLeaveTrading, or the deepLink; deliberately NOT a menu child, the CompAdjustmentDetail/PerformanceReviewDetail/TimesheetDetail convention). The 'Transactie' data widget carries transactionType/year/leaveType/hours/hourlyRate/settledAmount/settlementPeriod/status/rejectionReason/settledAt, excluding employeeId/settlementPayrollRunId (Related resolves and links both by name). lifecycleActions expose ONLY submit/approve/reject (hr-leave.json) — approve is guarded server-side by LeaveBuySellApprovalGuard (delegates to the reused NoSelfApprovalGuard, then for a sell denies unless the referenced LeaveBalance has sufficient bovenwettelijkHours); reject is guarded by NoSelfApprovalGuard directly. settle is deliberately NOT exposed as a plain lifecycleActions button: the balance write (LeaveBalance.bovenwettelijkHours -- never entitledHours/usedHours) lives inside LeaveBuySellSettlementService, and LeaveSettlementPeriodGuard alone is read-only, so a bare declarative transition would flip status to settled without ever adjusting the balance (the CompAdjustmentDetail orphaned-capability trap, verbatim) — the ONLY settle path is the guarded 'Verrekenen' api-call action (POST /api/leave/settle, LeaveController::settle). Audit history is a sidebar tab.",
 				"exclude": [
 					"employeeId",
 					"settlementPayrollRunId"
@@ -458,8 +458,8 @@
 			"register": "humaniq",
 			"schema": "LeaveTransaction",
 			"params": {
-				"id": "MijnVerlofKopenVerkopen",
-				"route": "/mijn/verlof-kopen-verkopen",
+				"id": "MyLeaveTrading",
+				"route": "/my/leave-trading",
 				"title": "Buy/sell leave",
 				"columns": [
 					"transactionType",

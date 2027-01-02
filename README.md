@@ -350,7 +350,7 @@ menu-visibility primitive.
   | `PlanningGroup` (Rosters/RosterAssignments/Shifts) | hidden | hidden |
   | `PayrollGroup` (whole Loonadministratie group) | **visible** | hidden |
   | `ProformaPayslipMenu` (Simuleer loonstrook) | **visible** | hidden |
-  | `Medewerkers`, `Salarissen`, `MijnHrGroup` | visible | visible |
+  | `Medewerkers`, `Salarissen`, `MyHrGroup` | visible | visible |
 
   A DGA still draws one monthly `loon` through the existing payroll engine, so
   `dga_single_person` keeps the whole payroll surface; a true eenmanszaak takes
@@ -741,7 +741,7 @@ Nextcloud hands it (`OCP\IUserSession`) and does no identity work of its own.
   `Employee.iban`/`tenaamstelling`; AND (2) a *concrete Nextcloud-exposed
   assurance signal* (e.g. a per-request AAL/LoA claim surfaced by `user_saml`/
   `user_oidc`) is verified to exist and be readable by humaniq. As of this change
-  neither holds: `mijn-hr-self-service`'s `MijnLoonstroken` is **read-only**, and
+  neither holds: `mijn-hr-self-service`'s `MyPayslips` is **read-only**, and
   `Employee.iban`/`tenaamstelling` are payroll/back-office-authored (the SEPA
   net-pay path sources the debtor IBAN from config, never from a self-service
   write). A future proposal must re-verify **both** conditions before citing this

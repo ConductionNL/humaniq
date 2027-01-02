@@ -247,31 +247,31 @@
 			"children": [
 				{
 					"icon": "BullhornOutline",
-					"id": "MijnMededelingen",
+					"id": "MyAnnouncements",
 					"label": "My announcements",
-					"route": "MijnMededelingen"
+					"route": "MyAnnouncements"
 				},
 				{
 					"icon": "ClockCheckOutline",
-					"id": "MijnUren",
+					"id": "MyHours",
 					"label": "My hours",
-					"route": "MijnUren"
+					"route": "MyHours"
 				},
 				{
 					"icon": "CalendarClockOutline",
-					"id": "MijnUrenstaten",
+					"id": "MyTimesheets",
 					"label": "My timesheets",
-					"route": "MijnUrenstaten"
+					"route": "MyTimesheets"
 				},
 				{
 					"icon": "CalendarCheckOutline",
-					"id": "MijnDagAfsluiten",
+					"id": "MyCloseDay",
 					"label": "Close my day",
-					"route": "MijnDagAfsluiten"
+					"route": "MyCloseDay"
 				},
 				{
 					"icon": "ReceiptOutline",
-					"id": "MijnDeclaraties",
+					"id": "MyExpenses",
 					"label": "My expenses",
 					"query": {
 						"userId": "@me"
@@ -280,7 +280,7 @@
 				},
 				{
 					"icon": "CalendarWeekendOutline",
-					"id": "MijnVerlof",
+					"id": "MyLeave",
 					"label": "My leave",
 					"query": {
 						"userId": "@me"
@@ -289,13 +289,13 @@
 				},
 				{
 					"icon": "ReceiptTextOutline",
-					"id": "MijnLoonstroken",
+					"id": "MyPayslips",
 					"label": "My payslips",
-					"route": "MijnLoonstroken"
+					"route": "MyPayslips"
 				},
 				{
 					"icon": "AccountBoxOutline",
-					"id": "MijnGegevens",
+					"id": "MyDetails",
 					"label": "My details",
 					"query": {
 						"nextcloudUserId": "@me"
@@ -304,7 +304,7 @@
 				},
 				{
 					"icon": "PencilOutline",
-					"id": "MijnWijzigingsverzoeken",
+					"id": "MyChangeRequests",
 					"label": "My change requests",
 					"query": {
 						"userId": "@me"
@@ -313,7 +313,7 @@
 				},
 				{
 					"icon": "BriefcaseOutline",
-					"id": "MijnNevenwerkzaamheden",
+					"id": "MySideActivities",
 					"label": "My side activities",
 					"query": {
 						"userId": "@me"
@@ -322,7 +322,7 @@
 				},
 				{
 					"icon": "ScaleBalance",
-					"id": "MijnMaatregelen",
+					"id": "MyMeasures",
 					"label": "My warnings and measures",
 					"query": {
 						"userId": "@me"
@@ -331,7 +331,7 @@
 				},
 				{
 					"icon": "ClockOutline",
-					"id": "MijnAanwezigheid",
+					"id": "MyAttendance",
 					"label": "My attendance",
 					"query": {
 						"userId": "@me"
@@ -340,19 +340,19 @@
 				},
 				{
 					"icon": "StarCheckOutline",
-					"id": "MijnBeoordelingen",
+					"id": "MyReviews",
 					"label": "My reviews",
-					"route": "MijnBeoordelingen"
+					"route": "MyReviews"
 				},
 				{
 					"icon": "BullseyeArrow",
-					"id": "MijnDoelen",
+					"id": "MyGoals",
 					"label": "My goals",
-					"route": "MijnDoelen"
+					"route": "MyGoals"
 				},
 				{
 					"icon": "ClipboardTextOutline",
-					"id": "MijnEnquetes",
+					"id": "MySurveys",
 					"label": "My surveys",
 					"query": {
 						"userId": "@me"
@@ -361,13 +361,13 @@
 				},
 				{
 					"icon": "CalendarWeekendOutline",
-					"id": "MijnVerlofKopenVerkopen",
+					"id": "MyLeaveTrading",
 					"label": "Buy/sell leave",
-					"route": "MijnVerlofKopenVerkopen"
+					"route": "MyLeaveTrading"
 				},
 				{
 					"icon": "PiggyBankOutline",
-					"id": "MijnKeuzebudget",
+					"id": "MyChoiceBudget",
 					"label": "My choice budget",
 					"query": {
 						"userId": "@me"
@@ -376,9 +376,9 @@
 				},
 				{
 					"icon": "ScaleBalance",
-					"id": "MijnGebruikelijkLoon",
+					"id": "MyUsualWage",
 					"label": "My customary wage",
-					"route": "MijnGebruikelijkLoon",
+					"route": "MyUsualWage",
 					"visibleIf": {
 						"user.administrationMode": {
 							"eq": "dga_single_person"
@@ -387,9 +387,9 @@
 				},
 				{
 					"icon": "SitemapOutline",
-					"id": "MijnAfdeling",
+					"id": "MyDepartment",
 					"label": "My department",
-					"route": "MijnAfdeling"
+					"route": "MyDepartment"
 				},
 				{
 					"icon": "CalendarAccountOutline",
@@ -399,13 +399,13 @@
 				},
 				{
 					"icon": "ClipboardCheckOutline",
-					"id": "MijnGoedkeuringen",
+					"id": "MyApprovals",
 					"label": "My approvals",
-					"route": "MijnGoedkeuringen"
+					"route": "MyApprovals"
 				},
 				{
 					"icon": "AccountKeyOutline",
-					"id": "MijnVervangers",
+					"id": "MyDeputies",
 					"label": "My deputies",
 					"query": {
 						"managerUserId": "@me"
@@ -414,7 +414,7 @@
 				},
 				{
 					"icon": "BriefcaseSearchOutline",
-					"id": "MijnVacatures",
+					"id": "MyVacancies",
 					"label": "Open vacancies",
 					"query": {
 						"status": "gepubliceerd"
@@ -423,16 +423,16 @@
 				},
 				{
 					"icon": "AccountArrowRightOutline",
-					"id": "MijnAanbevelingen",
+					"id": "MyReferrals",
 					"label": "My referrals",
-					"route": "MijnAanbevelingen"
+					"route": "MyReferrals"
 				}
 			],
 			"icon": "Account",
-			"id": "MijnHrGroup",
+			"id": "MyHrGroup",
 			"label": "My HR",
 			"order": 20,
-			"route": "MijnHr"
+			"route": "MyHr"
 		},
 		{
 			"children": [
@@ -2251,8 +2251,8 @@
 					}
 				]
 			},
-			"id": "MijnGebruikelijkLoon",
-			"route": "/mijn/gebruikelijk-loon",
+			"id": "MyUsualWage",
+			"route": "/my/usual-wage",
 			"title": "My customary wage",
 			"type": "dashboard"
 		},
@@ -3165,7 +3165,7 @@
 					}
 				]
 			},
-			"id": "MijnGoedkeuringen",
+			"id": "MyApprovals",
 			"route": "/my-approvals",
 			"title": "My approvals",
 			"type": "dashboard"
@@ -3248,14 +3248,14 @@
 					}
 				]
 			},
-			"id": "MijnDagAfsluiten",
-			"route": "/mijn/dag-afsluiten",
+			"id": "MyCloseDay",
+			"route": "/my/close-day",
 			"title": "Close my day",
 			"type": "dashboard"
 		},
 		{
 			"config": {
-				"_note": "department-figures REQ-DPF-002 (design.md D3/D4). A manager's own dashboard, reached from the My HR group. One row per unit the caller manages (OrgUnit.managerId is the caller's Employee), from GET /api/analytics/my-units, which answers an empty list to someone who manages nothing and never a figure per person. A unit with fewer people than the small-unit threshold (app config department_figures_minimum_members, default 5) shows its size and open vacancies but no absence or wage cost. A row opens MijnAfdelingUnit for that unit, which is how a manager of several units picks one.",
+				"_note": "department-figures REQ-DPF-002 (design.md D3/D4). A manager's own dashboard, reached from the My HR group. One row per unit the caller manages (OrgUnit.managerId is the caller's Employee), from GET /api/analytics/my-units, which answers an empty list to someone who manages nothing and never a figure per person. A unit with fewer people than the small-unit threshold (app config department_figures_minimum_members, default 5) shows its size and open vacancies but no absence or wage cost. A row opens MyDepartmentUnit for that unit, which is how a manager of several units picks one.",
 				"description": "The departments you lead: absence, wage cost and open vacancies, as totals for the team.",
 				"layout": [
 					{
@@ -3305,7 +3305,7 @@
 								"responsePath": "units",
 								"url": "/apps/humaniq/api/analytics/my-units"
 							},
-							"rowRoute": "MijnAfdelingUnit"
+							"rowRoute": "MyDepartmentUnit"
 						},
 						"id": "my-units",
 						"title": "Departments you lead",
@@ -3313,7 +3313,7 @@
 					}
 				]
 			},
-			"id": "MijnAfdeling",
+			"id": "MyDepartment",
 			"route": "/my-department",
 			"title": "My department",
 			"type": "dashboard"
@@ -3617,7 +3617,7 @@
 					}
 				]
 			},
-			"id": "MijnAfdelingUnit",
+			"id": "MyDepartmentUnit",
 			"route": "/my-department/:id",
 			"title": "My department",
 			"type": "detail"
@@ -3849,7 +3849,7 @@
 					}
 				]
 			},
-			"id": "MijnMededelingen",
+			"id": "MyAnnouncements",
 			"route": "/my-announcements",
 			"title": "My announcements",
 			"type": "dashboard"
@@ -4838,8 +4838,8 @@
 					"order": "asc"
 				}
 			},
-			"id": "MijnAanbevelingen",
-			"route": "/mijn/aanbevelingen",
+			"id": "MyReferrals",
+			"route": "/my/referrals",
 			"title": "My referrals",
 			"type": "index"
 		},
@@ -14254,7 +14254,7 @@
 			"config": {
 				"_activityNote": "time-non-project-activities D1/D2: activityCode lets a booking say it was training, an internal meeting or overhead instead of naming a project. An activity of kind absence (leave, sickness) is refused by TimeEntryStampListener: those hours come from the leave request or sick report and show on the timesheet's week view.",
 				"_fieldOrderNote": "Field order is declared once on the TimeEntry SCHEMA (property `order`: start 10, end 20, break 30, description 40, project 50, billable 60), not per page — fieldsFromSchema sorts by overrides.order > prop.order > ALPHABETICAL, so a schema with no order renders every form as an alphabetical wall. That is exactly what happened here: the booking form showed End before Start (breakMinutes, description, endedAt, projectId, startedAt), which the e2e caught by filling the two datetime inputs positionally and getting a span the server correctly refused. Declaring order on the schema fixes every surface at once; no page-level override is needed.",
-				"_note": "hrmq-hours-process-redesign (design.md Decision 8): MijnUren is the self-service BOOKING surface and now lists TimeEntry (the individual booking), not Timesheet (the period aggregate). Converted from an indexScaffold pageInstance to a concrete page because the create-form allowlist keys (includeFields/fieldOverrides) are not indexScaffold params, and widening the shared template for one page is worse than an explicit page (the template file's own 80%-fit rule). Add is enabled via actionToggles.showAdd — NEVER the dead allowCreate key (not a CnIndexPage prop; fleet anti-pattern 11). includeFields is the exact self-service allowlist: the employee's own Employee record, userId, administrationId and costCenter are resolved/stamped server-side by TimeEntryStampListener, and hours is derived from start/end/break — none of them may appear on the form (spec: 'The booking form is an allowlist'). fieldOverrides orders billable last (times → break → what → project → billable).",
+				"_note": "hrmq-hours-process-redesign (design.md Decision 8): MyHours is the self-service BOOKING surface and now lists TimeEntry (the individual booking), not Timesheet (the period aggregate). Converted from an indexScaffold pageInstance to a concrete page because the create-form allowlist keys (includeFields/fieldOverrides) are not indexScaffold params, and widening the shared template for one page is worse than an explicit page (the template file's own 80%-fit rule). Add is enabled via actionToggles.showAdd — NEVER the dead allowCreate key (not a CnIndexPage prop; fleet anti-pattern 11). includeFields is the exact self-service allowlist: the employee's own Employee record, userId, administrationId and costCenter are resolved/stamped server-side by TimeEntryStampListener, and hours is derived from start/end/break — none of them may appear on the form (spec: 'The booking form is an allowlist'). fieldOverrides orders billable last (times → break → what → project → billable).",
 				"actionToggles": {
 					"showAdd": true
 				},
@@ -14289,8 +14289,8 @@
 					"order": "desc"
 				}
 			},
-			"id": "MijnUren",
-			"route": "/mijn/uren",
+			"id": "MyHours",
+			"route": "/my/hours",
 			"slots": {
 				"below-header": "MyHoursTimer"
 			},
@@ -15066,7 +15066,7 @@
 		},
 		{
 			"config": {
-				"_note": "hrmq-personal-dashboard (design.md D1/D3): the caller-scoped personal landing surface hydra ADR-097 Decision 3 requires — 'route to a type: \"dashboard\" page scoped to the caller … Not an index page, and not a bare parent with no route of its own'. The MijnHrGroup menu entry gains route: \"MijnHr\" through this fragment's menu block (mergeMenuItems fills the base group's undefined route key), so the group title lands here while its nine children stay under the collapse chevron — both of Decision 3's conditions, which moves humaniq's counted main-menu total from 6 to 5. Every widget carries a caller-scope filter (userId: \"@me\", or managerUserId: \"@me\" for the approver's own queue) plus the OPTIONAL administration token @workspace.activeAdministrationId? — unresolved means dropped, so a widget degrades to user-scoped-only, never to another user's rows. Only the built-in `stat` and `object-table` types are used (stat resolves through humaniq's own registry.js override, which is load-bearing: the library's self-registration is tree-shaken out of the production bundle); no custom widget, no new backend endpoint, no raw-GraphQL dataSource (the steering Dashboard's _note documents why that form resolves a schema by name across every register on the instance). Widget 6 has no conditional-visibility primitive available — the dashboard widget grammar has none for stat tiles (design.md D4) — so it always renders and shows 0 for a caller who manages nobody; its caption keeps the zero legible. The stat tiles' click-through uses content.route in the vue-router LOCATION-OBJECT form ({\"name\": \"…\"}), not the bare string design.md D3 writes: widgetLink passes a string straight to <router-link :to>, where vue-router 4 reads it as a PATH, so a bare route NAME would fall through to the catch-all. Same spelling the hr-objects nav-card entries already use. The three object-table widgets carry the FLAT content contract (register/schema/filter/sort{field,dir}/limit/columns/rowRoute/viewAllRoute/emptyText), NOT the nested `source` shape design.md D3 writes — measured live 2026-08-22, not inferred: on a type:\"dashboard\" page CnDashboardPage.registryRenderer looks up getWidgetTypeEntry(canonicalWidgetType(type)), and utils/widgetTypeAliases.js maps `object-table` -> `table`, which registerDashboardWidgets.js registers INLINE to CnObjectListWidget. The alias therefore never reaches CnWidgetObjectTable's dashboardRegistration (its `object-table` key is registered under a name the canonicaliser has already rewritten away, in a side-effect module ADR-061 tree-shaking drops anyway). With the `source` shape the widget rendered its emptyText and fired ZERO fetches, because CnObjectListWidget reads content.register/content.schema and has no `source` key at all. Consequences of the real contract, accepted: `limit` is a FETCH CAP (ADR-062), not a render promise — the visible row count fits the cell — and there is no per-row-route escape, which is fine since rowRoute is already a single static route name. All three also carry allowCreate: false — CnObjectListWidget renders a \"+ Toevoegen\" create affordance by DEFAULT (measured live), and all three collections are read-only to the employee: Timesheets are server-created by the booking flow (MijnUrenstaten already sets showAdd: false), LeaveBalance is written only by LeaveAccrualJob, and payslips are payroll-generated (REQ-MHS-004's read-only posture). Labels are Dutch literals; hrmq-i18n-locale-completeness owns their conversion and this change adds no English keys. self-service-announcements-and-digest (2026-09-30): the Announcements table on top is the one exception to no new endpoint: it reads GET /api/announcements/mine, because an audience of one of my departments is not a declarative filter (design D2). self-service-mobile (design.md D3): three `tile` widgets open the row, request leave (/leave-requests), submit an expense (/expenses) and book hours (/mijn/uren), so the everyday tasks are one tap from the start page; every other widget moves down two rows. The tiles carry no colour of their own, so they follow the theme, and the library's grid stacks them at phone width. self-service-mobile (design.md D5): the `device-push` widget at the bottom is the opt-in for notifications on this device; it reads the device state on load and asks the browser for permission only when the switch is flipped, then registers the subscription with openregister's web-push endpoint.",
+				"_note": "hrmq-personal-dashboard (design.md D1/D3): the caller-scoped personal landing surface hydra ADR-097 Decision 3 requires — 'route to a type: \"dashboard\" page scoped to the caller … Not an index page, and not a bare parent with no route of its own'. The MyHrGroup menu entry gains route: \"MyHr\" through this fragment's menu block (mergeMenuItems fills the base group's undefined route key), so the group title lands here while its nine children stay under the collapse chevron — both of Decision 3's conditions, which moves humaniq's counted main-menu total from 6 to 5. Every widget carries a caller-scope filter (userId: \"@me\", or managerUserId: \"@me\" for the approver's own queue) plus the OPTIONAL administration token @workspace.activeAdministrationId? — unresolved means dropped, so a widget degrades to user-scoped-only, never to another user's rows. Only the built-in `stat` and `object-table` types are used (stat resolves through humaniq's own registry.js override, which is load-bearing: the library's self-registration is tree-shaken out of the production bundle); no custom widget, no new backend endpoint, no raw-GraphQL dataSource (the steering Dashboard's _note documents why that form resolves a schema by name across every register on the instance). Widget 6 has no conditional-visibility primitive available — the dashboard widget grammar has none for stat tiles (design.md D4) — so it always renders and shows 0 for a caller who manages nobody; its caption keeps the zero legible. The stat tiles' click-through uses content.route in the vue-router LOCATION-OBJECT form ({\"name\": \"…\"}), not the bare string design.md D3 writes: widgetLink passes a string straight to <router-link :to>, where vue-router 4 reads it as a PATH, so a bare route NAME would fall through to the catch-all. Same spelling the hr-objects nav-card entries already use. The three object-table widgets carry the FLAT content contract (register/schema/filter/sort{field,dir}/limit/columns/rowRoute/viewAllRoute/emptyText), NOT the nested `source` shape design.md D3 writes — measured live 2026-08-22, not inferred: on a type:\"dashboard\" page CnDashboardPage.registryRenderer looks up getWidgetTypeEntry(canonicalWidgetType(type)), and utils/widgetTypeAliases.js maps `object-table` -> `table`, which registerDashboardWidgets.js registers INLINE to CnObjectListWidget. The alias therefore never reaches CnWidgetObjectTable's dashboardRegistration (its `object-table` key is registered under a name the canonicaliser has already rewritten away, in a side-effect module ADR-061 tree-shaking drops anyway). With the `source` shape the widget rendered its emptyText and fired ZERO fetches, because CnObjectListWidget reads content.register/content.schema and has no `source` key at all. Consequences of the real contract, accepted: `limit` is a FETCH CAP (ADR-062), not a render promise — the visible row count fits the cell — and there is no per-row-route escape, which is fine since rowRoute is already a single static route name. All three also carry allowCreate: false — CnObjectListWidget renders a \"+ Toevoegen\" create affordance by DEFAULT (measured live), and all three collections are read-only to the employee: Timesheets are server-created by the booking flow (MyTimesheets already sets showAdd: false), LeaveBalance is written only by LeaveAccrualJob, and payslips are payroll-generated (REQ-MHS-004's read-only posture). Labels are Dutch literals; hrmq-i18n-locale-completeness owns their conversion and this change adds no English keys. self-service-announcements-and-digest (2026-09-30): the Announcements table on top is the one exception to no new endpoint: it reads GET /api/announcements/mine, because an audience of one of my departments is not a declarative filter (design D2). self-service-mobile (design.md D3): three `tile` widgets open the row, request leave (/leave-requests), submit an expense (/expenses) and book hours (/my/hours), so the everyday tasks are one tap from the start page; every other widget moves down two rows. The tiles carry no colour of their own, so they follow the theme, and the library's grid stacks them at phone width. self-service-mobile (design.md D5): the `device-push` widget at the bottom is the opt-in for notifications on this device; it reads the device state on load and asks the browser for permission only when the switch is flipped, then registers the subscription with openregister's web-push endpoint.",
 				"description": "Your personal overview: hours, leave, expenses and payslips.",
 				"layout": [
 					{
@@ -15196,7 +15196,7 @@
 							"icon": "AccountClockOutline",
 							"iconType": "class",
 							"linkType": "route",
-							"linkValue": "/mijn/uren",
+							"linkValue": "/my/hours",
 							"title": "Book hours"
 						},
 						"id": "snel-uren",
@@ -15232,7 +15232,7 @@
 								"url": "/apps/humaniq/api/announcements/mine"
 							},
 							"rowRoute": "AnnouncementDetail",
-							"viewAllRoute": "MijnMededelingen"
+							"viewAllRoute": "MyAnnouncements"
 						},
 						"id": "mededelingen",
 						"title": "Announcements",
@@ -15248,7 +15248,7 @@
 							"icon": "ClockCheckOutline",
 							"label": "My hours this month",
 							"route": {
-								"name": "MijnUren"
+								"name": "MyHours"
 							},
 							"source": {
 								"field": "hours",
@@ -15342,7 +15342,7 @@
 								"dir": "desc",
 								"field": "period"
 							},
-							"viewAllRoute": "MijnUrenstaten"
+							"viewAllRoute": "MyTimesheets"
 						},
 						"id": "urenstaten",
 						"title": "My timesheets",
@@ -15398,7 +15398,7 @@
 								"dir": "desc",
 								"field": "period"
 							},
-							"viewAllRoute": "MijnLoonstroken"
+							"viewAllRoute": "MyPayslips"
 						},
 						"id": "loonstroken",
 						"title": "My recent payslips",
@@ -15434,8 +15434,8 @@
 					}
 				]
 			},
-			"id": "MijnHr",
-			"route": "/mijn",
+			"id": "MyHr",
+			"route": "/my",
 			"title": "My HR",
 			"type": "dashboard"
 		},
@@ -15717,7 +15717,7 @@
 		},
 		{
 			"config": {
-				"_note": "hrmq-hours-process-redesign (design.md Decision 8): the employee's read-only list of their own period aggregates, per the MijnLoonstroken precedent (REQ-MHS-004) — timesheets are server-created by the booking flow (find-or-create on the entry's startedAt month), and submission happens through the lifecycle actions on TimesheetDetail. Fail-closed @me filter: rows whose employee has no linked account keep userId null and never appear here (REQ-MHS-002).",
+				"_note": "hrmq-hours-process-redesign (design.md Decision 8): the employee's read-only list of their own period aggregates, per the MyPayslips precedent (REQ-MHS-004) — timesheets are server-created by the booking flow (find-or-create on the entry's startedAt month), and submission happens through the lifecycle actions on TimesheetDetail. Fail-closed @me filter: rows whose employee has no linked account keep userId null and never appear here (REQ-MHS-002).",
 				"actionToggles": {
 					"showAdd": false,
 					"showCopyAction": false,
@@ -15745,8 +15745,8 @@
 					"order": "desc"
 				}
 			},
-			"id": "MijnUrenstaten",
-			"route": "/mijn/urenstaten",
+			"id": "MyTimesheets",
+			"route": "/my/timesheets",
 			"title": "My timesheets",
 			"type": "index"
 		},
@@ -19580,7 +19580,7 @@
 		},
 		{
 			"config": {
-				"_note": "leave-buy-sell (2026-07-15): the IKB-style buy/sell request (ADR-001 Rule 6 — reached from EmployeeDetail's emp-leave-transactions row, MijnVerlofKopenVerkopen, or the deepLink; deliberately NOT a menu child, the CompAdjustmentDetail/PerformanceReviewDetail/TimesheetDetail convention). The 'Transactie' data widget carries transactionType/year/leaveType/hours/hourlyRate/settledAmount/settlementPeriod/status/rejectionReason/settledAt, excluding employeeId/settlementPayrollRunId (Related resolves and links both by name). lifecycleActions expose ONLY submit/approve/reject (hr-leave.json) — approve is guarded server-side by LeaveBuySellApprovalGuard (delegates to the reused NoSelfApprovalGuard, then for a sell denies unless the referenced LeaveBalance has sufficient bovenwettelijkHours); reject is guarded by NoSelfApprovalGuard directly. settle is deliberately NOT exposed as a plain lifecycleActions button: the balance write (LeaveBalance.bovenwettelijkHours -- never entitledHours/usedHours) lives inside LeaveBuySellSettlementService, and LeaveSettlementPeriodGuard alone is read-only, so a bare declarative transition would flip status to settled without ever adjusting the balance (the CompAdjustmentDetail orphaned-capability trap, verbatim) — the ONLY settle path is the guarded 'Verrekenen' api-call action (POST /api/leave/settle, LeaveController::settle). Audit history is a sidebar tab.",
+				"_note": "leave-buy-sell (2026-07-15): the IKB-style buy/sell request (ADR-001 Rule 6 — reached from EmployeeDetail's emp-leave-transactions row, MyLeaveTrading, or the deepLink; deliberately NOT a menu child, the CompAdjustmentDetail/PerformanceReviewDetail/TimesheetDetail convention). The 'Transactie' data widget carries transactionType/year/leaveType/hours/hourlyRate/settledAmount/settlementPeriod/status/rejectionReason/settledAt, excluding employeeId/settlementPayrollRunId (Related resolves and links both by name). lifecycleActions expose ONLY submit/approve/reject (hr-leave.json) — approve is guarded server-side by LeaveBuySellApprovalGuard (delegates to the reused NoSelfApprovalGuard, then for a sell denies unless the referenced LeaveBalance has sufficient bovenwettelijkHours); reject is guarded by NoSelfApprovalGuard directly. settle is deliberately NOT exposed as a plain lifecycleActions button: the balance write (LeaveBalance.bovenwettelijkHours -- never entitledHours/usedHours) lives inside LeaveBuySellSettlementService, and LeaveSettlementPeriodGuard alone is read-only, so a bare declarative transition would flip status to settled without ever adjusting the balance (the CompAdjustmentDetail orphaned-capability trap, verbatim) — the ONLY settle path is the guarded 'Verrekenen' api-call action (POST /api/leave/settle, LeaveController::settle). Audit history is a sidebar tab.",
 				"headerActions": [
 					{
 						"confirm": true,
@@ -19703,8 +19703,8 @@
 					"order": "desc"
 				}
 			},
-			"id": "MijnVerlofKopenVerkopen",
-			"route": "/mijn/verlof-kopen-verkopen",
+			"id": "MyLeaveTrading",
+			"route": "/my/leave-trading",
 			"title": "Buy/sell leave",
 			"type": "index"
 		},
@@ -19986,8 +19986,8 @@
 					"order": "desc"
 				}
 			},
-			"id": "MijnLoonstroken",
-			"route": "/mijn/loonstroken",
+			"id": "MyPayslips",
+			"route": "/my/payslips",
 			"title": "My payslips",
 			"type": "index"
 		},
@@ -20647,8 +20647,8 @@
 					"order": "asc"
 				}
 			},
-			"id": "MijnDoelen",
-			"route": "/mijn/doelen",
+			"id": "MyGoals",
+			"route": "/my/goals",
 			"title": "My goals",
 			"type": "index"
 		},
@@ -21706,8 +21706,8 @@
 					"order": "desc"
 				}
 			},
-			"id": "MijnBeoordelingen",
-			"route": "/mijn/beoordelingen",
+			"id": "MyReviews",
+			"route": "/my/reviews",
 			"title": "My reviews",
 			"type": "index"
 		},

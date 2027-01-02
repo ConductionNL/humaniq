@@ -57,13 +57,13 @@ moment it started and a control to stop it, and SHALL offer to start a general
 timer when none runs.
 
 #### Scenario: The running general timer is visible
-@e2e tests/e2e/spec-coverage/hours-general-timer.spec.ts (the bar on /mijn/uren names the running timer and offers Stop timer)
+@e2e tests/e2e/spec-coverage/hours-general-timer.spec.ts (the bar on /my/hours names the running timer and offers Stop timer)
 - **GIVEN** an employee with a general timer running
 - **WHEN** they open Mijn uren
 - **THEN** they see that a timer runs and since when, with a stop control
 
 ### Requirement: A general timer starts from a link
-`/apps/humaniq/mijn/uren?timer=start` SHALL start a general timer when none runs
+`/apps/humaniq/my/hours?timer=start` SHALL start a general timer when none runs
 and SHALL show the running timer otherwise, never starting a second. After it is
 handled the query SHALL be dropped, so a reload starts nothing.
 
@@ -71,7 +71,7 @@ handled the query SHALL be dropped, so a reload starts nothing.
 @e2e tests/e2e/spec-coverage/hours-general-timer.spec.ts (opening the link twice leaves exactly one running timer)
 - **GIVEN** an employee on the Launchpad Vandaag board
 - **WHEN** they choose "Timer starten" in the "Uren deze week" menu, which opens
-  `/apps/humaniq/mijn/uren?timer=start`
+  `/apps/humaniq/my/hours?timer=start`
 - **THEN** Mijn uren opens and starts a general timer, or shows the one already
   running without starting a second
 

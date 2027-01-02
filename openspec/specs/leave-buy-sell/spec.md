@@ -34,7 +34,7 @@ the reused `NoSelfApprovalGuard`, and the `PayrollRunService` current-run fold p
   paths — `settle` is deliberately never a bare `lifecycleActions` button (the `CompAdjustmentDetail`
   orphaned-capability precedent). ADR-001 Rule 6 surfaces: an `EmployeeDetail` dossier row
   (`emp-leave-transactions`), a routed `LeaveTransactionDetail` page (not a menu child), and a
-  `MijnVerlofKopenVerkopen` `@me` self-service page added as a child of the existing `MijnHrGroup` menu
+  `MyLeaveTrading` `@me` self-service page added as a child of the existing `MyHrGroup` menu
   (no new top-level menu). Auto-provisioning a missing `LeaveBalance`, deriving `hourlyRate` from the
   payroll engine, and batch/period-wide settlement are named Non-Goals/fast-follows.
 
@@ -238,8 +238,8 @@ insertion pattern every prior HR-dossier addition used. The manifest SHALL furth
 a menu child) with a data widget (excluding `employeeId`/`settlementPayrollRunId` — Related
 resolves both), a related widget, `lifecycleActions` exposing **exactly** `submit`/`approve`/`reject`,
 the guarded "Verrekenen" `api-call` action for `settle`, and an audit-history sidebar tab; and a new
-self-service index page `MijnVerlofKopenVerkopen` (`filter: {userId: "@me"}`) added as a **child of
-the existing `MijnHrGroup` menu** — no new top-level menu entry and no new menu group is created
+self-service index page `MyLeaveTrading` (`filter: {userId: "@me"}`) added as a **child of
+the existing `MyHrGroup` menu** — no new top-level menu entry and no new menu group is created
 anywhere in this change. A deepLink `LeaveTransaction` → `/apps/humaniq/leave-transactions/{uuid}` is
 registered and `src/icons.js` registers one new icon. The manifest MUST validate
 (`npm run check:manifest`).
@@ -265,7 +265,7 @@ registered and `src/icons.js` registers one new icon. The manifest MUST validate
 
 @e2e tests/e2e/leave-buy-sell.spec.ts "My buy/sell leave lists only the signed-in user's transactions and sits under My HR"
 - **GIVEN** two employees each with their own `LeaveTransaction` records
-- **WHEN** one employee opens `MijnVerlofKopenVerkopen`
+- **WHEN** one employee opens `MyLeaveTrading`
 - **THEN** only that employee's own transactions are listed (`userId: "@me"`)
-- **AND** the top-level menu gains no new entry — `MijnVerlofKopenVerkopen` appears only as a child
-  of the existing `MijnHrGroup` group
+- **AND** the top-level menu gains no new entry — `MyLeaveTrading` appears only as a child
+  of the existing `MyHrGroup` group

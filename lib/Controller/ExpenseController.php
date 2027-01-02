@@ -10,7 +10,7 @@
  * -- unresolvable/unauthorized both collapse to 404, never leaking
  * existence), THEN applies an explicit ownership check -- admin
  * (`PayrollController::isAdminOrHr()` precedent) OR the caller's Nextcloud
- * user id equals the resolved Expense's `userId` (the `MijnDeclaraties`
+ * user id equals the resolved Expense's `userId` (the `MyExpenses`
  * self-service convention) -- any other caller gets 403. Only once both
  * checks pass does it delegate to `ReceiptExtractionService::
  * extractForExpense()`.
@@ -158,7 +158,7 @@ class ExpenseController extends Controller {
 	 * exist and resolve under the caller's RBAC: HR or a Nextcloud
 	 * administrator (`HumaniqRoles::isHr()`) OR
 	 * the caller's own claim (`Expense.userId` equals the caller's Nextcloud
-	 * user id, the `MijnDeclaraties` self-service convention).
+	 * user id, the `MyExpenses` self-service convention).
 	 *
 	 * @param string|null $uid The caller's Nextcloud user id.
 	 * @param array<string, mixed> $expense The resolved Expense.

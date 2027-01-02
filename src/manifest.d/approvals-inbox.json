@@ -1,7 +1,7 @@
 {
 	"pages": [
 		{
-			"id": "MijnGoedkeuringen",
+			"id": "MyApprovals",
 			"route": "/my-approvals",
 			"type": "dashboard",
 			"title": "My approvals",

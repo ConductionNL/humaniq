@@ -31,7 +31,7 @@ I had dismissed this exact signal earlier in the review as a false positive, bec
 
 gate-68 reported seven duplicate pairs. Eight of the thirteen duplicates differed from their canonical page only by a filter, which ADR-097 Decision 5 calls a role lens rather than a page. Those are collapsed into `menu[].query` presets in #336.
 
-**Five are not lenses.** `MijnUren` omits `employeeId` from its create form on purpose, because an employee booking their own hours must not get an employee picker. Four others carry stricter `actionToggles` than their canonical page, so collapsing them would have handed an employee delete and copy affordances on their own payslips and timesheets. I collapsed all thirteen first and the e2e caught it.
+**Five are not lenses.** `MyHours` omits `employeeId` from its create form on purpose, because an employee booking their own hours must not get an employee picker. Four others carry stricter `actionToggles` than their canonical page, so collapsing them would have handed an employee delete and copy affordances on their own payslips and timesheets. I collapsed all thirteen first and the e2e caught it.
 
 gate-68 counts pages per schema without asking whether they differ only by filter. Its seven pairs overstate the duplication; the real count is eight.
 

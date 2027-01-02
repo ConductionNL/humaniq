@@ -9,7 +9,7 @@ built_by: openspec/changes/archive/2026-07-13-time-attendance-mvp
 **Status**: done
 **Scope**: humaniq
 **OpenSpec changes**:
-- [time-attendance-mvp](../../changes/archive/2026-07-13-time-attendance-mvp/) _(archived 2026-07-13)_ — `AttendanceRecord` per-day clock schema with open⇄gesloten lifecycle, 3 machine-checkable Arbeidstijdenwet rules (dagelijkse rust / max werkdag / pauze) under the new `nl-arbeidstijdenwet` framework with `NlAttendanceChecks` + the cross-record daily-rest audit context, attendance pages under `Verlof & verzuim` and `MijnAanwezigheid` under `Mijn HR` (kind: config)
+- [time-attendance-mvp](../../changes/archive/2026-07-13-time-attendance-mvp/) _(archived 2026-07-13)_ — `AttendanceRecord` per-day clock schema with open⇄gesloten lifecycle, 3 machine-checkable Arbeidstijdenwet rules (dagelijkse rust / max werkdag / pauze) under the new `nl-arbeidstijdenwet` framework with `NlAttendanceChecks` + the cross-record daily-rest audit context, attendance pages under `Verlof & verzuim` and `MyAttendance` under `Mijn HR` (kind: config)
 - [matrix-rows-without-a-requirement](../../changes/archive/2026-11-21-matrix-rows-without-a-requirement/) _(archived 2026-11-21)_ — adds the requirements above that the HR matrix rows named without one
 
 ## Purpose
@@ -24,7 +24,7 @@ rust between consecutive working days (art. 5:3 lid 2, a cross-record check
 fed by a `RuleAuditService` attendance context), ≤12h per dienst (art. 5:7
 lid 1), and the statutory pauze tiers (art. 5:4 lid 1) — enforced by
 `NlAttendanceChecks`, plus the attendance pages under the existing
-`Verlof & verzuim` menu group and a `MijnAanwezigheid` `@me` self-service
+`Verlof & verzuim` menu group and a `MyAttendance` `@me` self-service
 page. AttendanceRecord is raw clock data; `Timesheet` remains the per-period
 approved-hours record — attendance→timesheet aggregation is an explicitly
 deferred follow-up. Clock-in channels (PWA/kiosk/API), GPS/geofence
@@ -112,7 +112,7 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 
 ### Requirement: The attendance pages SHALL surface the record, the lifecycle, and the `@me` self-service view (REQ-TA-005)
 
-`src/manifest.json` gained: menu child `AttendanceRecords` ("Aanwezigheid", icon `ClockOutline`) under the existing `VerlofVerzuimGroup`; menu child `MijnAanwezigheid` ("Mijn aanwezigheid", icon `ClockOutline`) under the existing `MijnHrGroup`; page `AttendanceRecords` (index over `AttendanceRecord`, route `/attendance`: columns `employeeId`, `date`, `clockIn`, `clockOut`, `workedHours`, `status`; filters `status`, `location`; sort `date` desc); page `AttendanceRecordDetail` (detail, route `/attendance/:id`: "Attendance" data widget excluding `employeeId` — Related resolves the Employee —, related widget, `lifecycleActions` exposing exactly `sluiten` ("Sluiten") and `heropenen` ("Heropenen"), audit-history sidebar tab; no files widget — the schema carries no document/retention field, the EmploymentContractDetail no-fabricated-leaves reasoning); page `MijnAanwezigheid` (index, route `/mijn/aanwezigheid`, `filter: {userId: "@me"}`, columns `date`, `clockIn`, `clockOut`, `workedHours`, `status`, sort `date` desc — mirroring `MijnUren` exactly). An `AttendanceRecord` deepLink (`/apps/humaniq/attendance/{uuid}`) is registered. The manifest validates against app-manifest-v2 (`npm run check:manifest`).
+`src/manifest.json` gained: menu child `AttendanceRecords` ("Aanwezigheid", icon `ClockOutline`) under the existing `VerlofVerzuimGroup`; menu child `MyAttendance` ("Mijn aanwezigheid", icon `ClockOutline`) under the existing `MyHrGroup`; page `AttendanceRecords` (index over `AttendanceRecord`, route `/attendance`: columns `employeeId`, `date`, `clockIn`, `clockOut`, `workedHours`, `status`; filters `status`, `location`; sort `date` desc); page `AttendanceRecordDetail` (detail, route `/attendance/:id`: "Attendance" data widget excluding `employeeId` — Related resolves the Employee —, related widget, `lifecycleActions` exposing exactly `sluiten` ("Sluiten") and `heropenen` ("Heropenen"), audit-history sidebar tab; no files widget — the schema carries no document/retention field, the EmploymentContractDetail no-fabricated-leaves reasoning); page `MyAttendance` (index, route `/my/aanwezigheid`, `filter: {userId: "@me"}`, columns `date`, `clockIn`, `clockOut`, `workedHours`, `status`, sort `date` desc — mirroring `MyHours` exactly). An `AttendanceRecord` deepLink (`/apps/humaniq/attendance/{uuid}`) is registered. The manifest validates against app-manifest-v2 (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
 @e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
@@ -127,12 +127,12 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 #### Scenario: Self-service page shows only own records
 @e2e tests/e2e/attendance-clock-and-today.spec.ts
 - **GIVEN** AttendanceRecords with `userId: "admin"` and records without a userId
-- **WHEN** the `MijnAanwezigheid` page loads for the `admin` user
+- **WHEN** the `MyAttendance` page loads for the `admin` user
 - **THEN** only the `userId: "admin"` records are listed, newest working day first
 
 ### Requirement: Seed data SHALL exercise a compliant day, a daily-rest breach, and a missing break (REQ-TA-006)
 
-`lib/Settings/register.d/hr-seed.json` gained the four AttendanceRecord objects: `attendance-jansen-0709` (compliant closed day, `userId: "admin"` so `MijnAanwezigheid` is non-empty for the dev admin — matching employee-jansen's seeded `nextcloudUserId`), `attendance-devries-0708` + `attendance-devries-0709` (consecutive days with an 8-hour overnight gap → one `nl-atw-dagelijkse-rust` violation on the second record), and `attendance-bakker-0710` (8 hours with `breakMinutes: 0` → one `nl-atw-pauze` violation). Every `workedHours` equals its exact derivation, every shift is ≤ 12 hours, and all references stay obvious slug-style placeholders matching the existing seed employees.
+`lib/Settings/register.d/hr-seed.json` gained the four AttendanceRecord objects: `attendance-jansen-0709` (compliant closed day, `userId: "admin"` so `MyAttendance` is non-empty for the dev admin — matching employee-jansen's seeded `nextcloudUserId`), `attendance-devries-0708` + `attendance-devries-0709` (consecutive days with an 8-hour overnight gap → one `nl-atw-dagelijkse-rust` violation on the second record), and `attendance-bakker-0710` (8 hours with `breakMinutes: 0` → one `nl-atw-pauze` violation). Every `workedHours` equals its exact derivation, every shift is ≤ 12 hours, and all references stay obvious slug-style placeholders matching the existing seed employees.
 
 #### Scenario: Idempotent seed
 @e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)

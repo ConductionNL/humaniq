@@ -72,7 +72,7 @@ class PwaController extends Controller {
 	}//end __construct()
 
 	/**
-	 * The web manifest: `Mijn HR`, opening on /mijn, scoped to the app.
+	 * The web manifest: `Mijn HR`, opening on /my, scoped to the app.
 	 *
 	 * @return DataDisplayResponse The manifest as application/manifest+json.
 	 *
@@ -88,8 +88,10 @@ class PwaController extends Controller {
 		$manifest = [
 			'name' => 'Mijn HR',
 			'short_name' => 'Mijn HR',
+			// The installed app's identity stays what it was before the routes went
+			// English: a changed id makes browsers treat it as a second installed app.
 			'id' => $scope.'mijn',
-			'start_url' => $scope.'mijn',
+			'start_url' => $scope.'my',
 			'scope' => $scope,
 			'display' => 'standalone',
 			'background_color' => $colour,

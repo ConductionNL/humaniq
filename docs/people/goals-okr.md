@@ -54,7 +54,7 @@ progress rollup is a named fast-follow, not a silent gap.
 No new top-level menu: an employee's personnel dossier gains a "Doelen
 & OKR's" row, an Objective's detail page lists its own Key Results, and
 a review cycle's detail page lists the objectives tied to it. Employees
-also see their own objectives on a `MijnDoelen` self-service page.
+also see their own objectives on a `MyGoals` self-service page.
 
 ## Non-goals
 

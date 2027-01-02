@@ -16,7 +16,7 @@ https://www.tenderned.nl/aankondigingen/overzicht/365739.
 
 #### Scenario: An employee books a training afternoon
 @e2e tests/e2e/spec-coverage/time-non-project-activities.spec.ts
-- **GIVEN** an employee on `MijnUren`
+- **GIVEN** an employee on `MyHours`
 - **WHEN** they book four hours on Wednesday with activity "Opleiding"
 - **THEN** the entry is saved without a project, and the week's timesheet counts four
   non-project hours

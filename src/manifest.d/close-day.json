@@ -1,8 +1,8 @@
 {
 	"pages": [
 		{
-			"id": "MijnDagAfsluiten",
-			"route": "/mijn/dag-afsluiten",
+			"id": "MyCloseDay",
+			"route": "/my/close-day",
 			"type": "dashboard",
 			"title": "Close my day",
 			"config": {

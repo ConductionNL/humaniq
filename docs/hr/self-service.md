@@ -12,8 +12,8 @@ already use with the OpenRegister renderer's `@me` filter token.
 ## Mijn HR
 
 `Mijn HR` is a **routed group**: clicking its title opens the personal
-dashboard at `/mijn`, and the chevron still folds its children away. Every
-Mijn surface lives under the `/mijn/...` prefix (the older
+dashboard at `/my`, and the chevron still folds its children away. Every
+Mijn surface lives under the `/my/...` prefix (the older
 `/mijn-hr/gebruikelijk-loon` path redirects there, so existing bookmarks
 keep working).
 
@@ -49,7 +49,7 @@ without a Nextcloud login — stays with portaliq and is out of scope here.
 
 ## The personal dashboard
 
-`/mijn` is the employee's own landing surface — the app Dashboard is the
+`/my` is the employee's own landing surface — the app Dashboard is the
 management steering view and carries no `@me`-scoped widgets. Six widgets,
 every one of them filtered to the caller:
 

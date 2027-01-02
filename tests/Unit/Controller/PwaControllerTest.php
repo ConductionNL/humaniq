@@ -111,7 +111,8 @@ class PwaControllerTest extends TestCase {
 		self::assertSame('application/manifest+json', $this->headersOf(response: $response)['Content-Type']);
 		self::assertSame('Mijn HR', $manifest['name']);
 		self::assertSame('Mijn HR', $manifest['short_name']);
-		self::assertSame('/apps/humaniq/mijn', $manifest['start_url']);
+		self::assertSame('/apps/humaniq/my', $manifest['start_url']);
+		self::assertSame('/apps/humaniq/mijn', $manifest['id']);
 		self::assertSame('/apps/humaniq/', $manifest['scope']);
 		self::assertSame('standalone', $manifest['display']);
 		self::assertSame('#00679e', $manifest['theme_color']);
@@ -133,7 +134,7 @@ class PwaControllerTest extends TestCase {
 		$manifest = json_decode($this->controller(appRoot: '/index.php/apps/humaniq')->manifest()->render(), true);
 
 		self::assertSame('/index.php/apps/humaniq/', $manifest['scope']);
-		self::assertSame('/index.php/apps/humaniq/mijn', $manifest['start_url']);
+		self::assertSame('/index.php/apps/humaniq/my', $manifest['start_url']);
 	}//end testTheScopeFollowsTheInstanceUrlForm()
 
 	/**

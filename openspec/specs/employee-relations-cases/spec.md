@@ -48,10 +48,10 @@ Rows: `ppl-employee-relations` (humaniq matrix).
 
 #### Scenario: The employee sees their own closed measure
 - **GIVEN** the same closed warning
-- **WHEN** the employee opens `MijnMaatregelen`
+- **WHEN** the employee opens `MyMeasures`
 - **THEN** they see the warning with its facts and letter, and see no open grievance cases
 
-@e2e exclude OpenRegister enforces the authorization; covered in part by RelationsCaseDeclarationTest::testHrReadsAllTheManagerTheCaseAndTheSubjectAClosedMeasure (phpunit): the subject rule reads only the employee's own case, closed, of kind warning or measure, on the case and on facts, measure, outcome and documents, so an open grievance never matches. The My warnings and measures menu entry (`MijnMaatregelen`, query `userId: @me`) and the rendered page are not asserted
+@e2e exclude OpenRegister enforces the authorization; covered in part by RelationsCaseDeclarationTest::testHrReadsAllTheManagerTheCaseAndTheSubjectAClosedMeasure (phpunit): the subject rule reads only the employee's own case, closed, of kind warning or measure, on the case and on facts, measure, outcome and documents, so an open grievance never matches. The My warnings and measures menu entry (`MyMeasures`, query `userId: @me`) and the rendered page are not asserted
 
 
 ### Requirement: A closed case SHALL carry a retention date (REQ-ERC-003)

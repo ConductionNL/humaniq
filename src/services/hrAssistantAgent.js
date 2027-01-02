@@ -7,10 +7,40 @@
  */
 export const HR_ASSISTANT_AGENT = 'HR-vraagbaak'
 
+/** Page ids of the employee's self-service area (the `MyHrGroup` menu group and its pages). */
+const SELF_SERVICE_PAGE_IDS = new Set([
+	'MyHr',
+	'MyAnnouncements',
+	'MyHours',
+	'MyTimesheets',
+	'MyCloseDay',
+	'MyExpenses',
+	'MyLeave',
+	'MyPayslips',
+	'MyDetails',
+	'MyChangeRequests',
+	'MySideActivities',
+	'MyMeasures',
+	'MyAttendance',
+	'MyReviews',
+	'MyGoals',
+	'MySurveys',
+	'MyLeaveTrading',
+	'MyChoiceBudget',
+	'MyUsualWage',
+	'MyDepartment',
+	'MyDepartmentUnit',
+	'MyApprovals',
+	'MyDeputies',
+	'MyVacancies',
+	'MyReferrals',
+])
+
 /**
  * Whether a route belongs to Mijn HR, the employee's self-service area: its
- * path is `/mijn` or below it, or its page id starts with `Mijn` (the
- * self-service pages that kept an English path, such as `/my-approvals`).
+ * path is `/my` or below it, or its page id is one of the self-service page
+ * ids (some keep a path such as `/my-approvals`). Other `My...` pages, such as
+ * the settings and report pages, are not self-service.
  *
  * @spec openspec/specs/hr-policy-assistant/spec.md#requirement-the-assistant-shall-answer-from-the-employers-published-policies-and-cite-them-req-hpa-001
  * @param {{path?: string, name?: string|symbol}|null|undefined} route The current route.
@@ -21,10 +51,10 @@ export function isMijnHrRoute(route) {
 		return false
 	}
 	const path = typeof route.path === 'string' ? route.path : ''
-	if (path === '/mijn' || path.startsWith('/mijn/')) {
+	if (path === '/my' || path.startsWith('/my/')) {
 		return true
 	}
-	return typeof route.name === 'string' && route.name.startsWith('Mijn')
+	return typeof route.name === 'string' && SELF_SERVICE_PAGE_IDS.has(route.name)
 }
 
 /**

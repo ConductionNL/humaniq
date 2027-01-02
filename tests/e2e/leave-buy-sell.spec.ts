@@ -284,7 +284,7 @@ hourlyRate: 25,
 status: "draft",
 		});
 
-		await page.goto("/index.php/apps/humaniq/mijn/verlof-kopen-verkopen");
+		await page.goto("/index.php/apps/humaniq/my/leave-trading");
 		await expect(page.locator(`[data-testid-row-id="${own}"]`), "the own transaction is listed").toBeVisible({ timeout: 30_000 });
 		await expect(page.locator(`[data-testid-row-id="${theirs}"]`), "a colleague's transaction is not").toHaveCount(0);
 

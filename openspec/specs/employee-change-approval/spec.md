@@ -75,7 +75,7 @@ Rows: `td-mutation-approval` (humaniq matrix).
 
 ### Requirement: An employee SHALL see their own record and ask for a change (REQ-ECR-003)
 
-humaniq SHALL offer a `MijnGegevens` page in Mijn HR showing the signed-in employee their
+humaniq SHALL offer a `MyDetails` page in Mijn HR showing the signed-in employee their
 own `Employee` record, including an address, and SHALL let them request a change of
 address or bank account. The request SHALL follow the rule for its kind: applied at once
 when the kind has no approver, waiting otherwise.
@@ -86,14 +86,14 @@ Rows: `ess-edit-details` (humaniq matrix).
 @e2e exclude covered by tests/Unit/Listener/EmployeeChangeRequestFlowTest.php::testAnAddressChangeAppliesAtOnce (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 @e2e exclude covered by EmployeeChangeRequestFlowTest::testAnAddressChangeAppliesAtOnce (phpunit)
 - **GIVEN** the rule for `adres` names no approver
-- **WHEN** an employee enters a new street, postcode and city on `MijnGegevens`
+- **WHEN** an employee enters a new street, postcode and city on `MyDetails`
 - **THEN** their record shows the new address immediately, and the applied request is on
   record with the old address
 
 
 #### Scenario: An employee sees only themselves
 - **GIVEN** an employee signed in to Nextcloud
-- **WHEN** they open `MijnGegevens`
+- **WHEN** they open `MyDetails`
 - **THEN** only the `Employee` whose `nextcloudUserId` is theirs is shown
 
-@e2e exclude the rule is enforced server-side in the object events; covered by the MijnGegevens base filter nextcloudUserId = @me in src/manifest.d/hr-change-requests.json, resolved by the library's resolveFilterTokens
+@e2e exclude the rule is enforced server-side in the object events; covered by the MyDetails base filter nextcloudUserId = @me in src/manifest.d/hr-change-requests.json, resolved by the library's resolveFilterTokens

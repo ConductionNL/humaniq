@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
 const fragment = JSON.parse(readFileSync(new URL('../../src/manifest.d/personal-dashboard.json', import.meta.url), 'utf8'))
-const page = fragment.pages.find((candidate) => candidate.id === 'MijnHr')
+const page = fragment.pages.find((candidate) => candidate.id === 'MyHr')
 const widgets = page.config.widgets
 const byId = (id) => widgets.find((widget) => widget.id === id)
 
@@ -22,9 +22,9 @@ const filterOf = (widget) => (widget.content.source ?? widget.content).filter
 
 describe('hrmq-personal-dashboard manifest', () => {
 	/** @spec openspec/specs/hrmq-personal-dashboard/spec.md#scenario-the-page-exists-with-the-dashboard-type-and-six-caller-scoped-widgets */
-	it('is a dashboard page at /mijn with the six personal widgets', () => {
+	it('is a dashboard page at /my with the six personal widgets', () => {
 		assert.equal(page.type, 'dashboard')
-		assert.equal(page.route, '/mijn')
+		assert.equal(page.route, '/my')
 		for (const id of ['uren-maand', 'urenstaten', 'verlofsaldo', 'declaraties', 'loonstroken', 'te-beoordelen']) {
 			assert.ok(byId(id), `widget ${id} is missing`)
 		}
@@ -85,7 +85,7 @@ describe('hrmq-personal-dashboard manifest', () => {
 			assert.equal(widget.content.allowCreate, false, id)
 		}
 		assert.equal(byId('urenstaten').content.rowRoute, 'TimesheetDetail')
-		assert.equal(byId('loonstroken').content.viewAllRoute, 'MijnLoonstroken')
+		assert.equal(byId('loonstroken').content.viewAllRoute, 'MyPayslips')
 	})
 
 	/** @spec openspec/specs/hrmq-personal-dashboard/spec.md#requirement-the-six-widgets-shall-bind-the-callers-own-data-exactly-as-specified-req-pdb-002 */
@@ -100,6 +100,6 @@ describe('hrmq-personal-dashboard manifest', () => {
 
 	/** @spec openspec/specs/hrmq-personal-dashboard/spec.md#requirement-the-app-shall-carry-a-caller-scoped-personal-dashboard-page-mijnhr-at-mijn-req-pdb-001 */
 	it('makes the Mijn HR menu group land on the dashboard', () => {
-		assert.equal(fragment.menu.find((item) => item.id === 'MijnHrGroup').route, 'MijnHr')
+		assert.equal(fragment.menu.find((item) => item.id === 'MyHrGroup').route, 'MyHr')
 	})
 })

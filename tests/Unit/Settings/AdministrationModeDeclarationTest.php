@@ -135,7 +135,7 @@ class AdministrationModeDeclarationTest extends TestCase {
 
 	/**
 	 * Single-person-modes "A non-DGA caller and a caller with no Employee record get the same not-a-DGA
-	 * answer", page half: the MijnGebruikelijkLoon warning banner is bound to the dga-status endpoint and
+	 * answer", page half: the MyUsualWage warning banner is bound to the dga-status endpoint and
 	 * shows only on `met === false`, so the `{isDga: false, met: null}` answer keeps it hidden. The
 	 * endpoint half is PayrollControllerDgaStatusTest::testNonDgaEmployeeReturnsIdenticalAnswer.
 	 *
@@ -145,12 +145,12 @@ class AdministrationModeDeclarationTest extends TestCase {
 	 */
 	public function testTheDgaWarningBannerStaysHiddenForTheNotDgaAnswer(): void {
 		$warning = null;
-		foreach ($this->page('MijnGebruikelijkLoon')['config']['widgets'] as $widget) {
+		foreach ($this->page('MyUsualWage')['config']['widgets'] as $widget) {
 			if (($widget['content']['variant'] ?? null) === 'warning') {
 				$warning = $widget['content'];
 			}
 		}
-		self::assertNotNull($warning, 'MijnGebruikelijkLoon declares a warning banner');
+		self::assertNotNull($warning, 'MyUsualWage declares a warning banner');
 
 		$when = $warning['visibleWhen'];
 		self::assertSame('/apps/humaniq/api/payroll/dga-status', $when['endpoint']);
@@ -164,7 +164,7 @@ class AdministrationModeDeclarationTest extends TestCase {
 
 	/**
 	 * Mijn-hr-self-service "The DGA menu entry still resolves": for a dga_single_person caller the
-	 * "Mijn gebruikelijk loon" entry is visible and its route name resolves to /mijn/gebruikelijk-loon.
+	 * "Mijn gebruikelijk loon" entry is visible and its route name resolves to /my/usual-wage.
 	 *
 	 * @spec openspec/specs/mijn-hr-self-service/spec.md
 	 *
@@ -175,20 +175,20 @@ class AdministrationModeDeclarationTest extends TestCase {
 		$stack = $this->manifest()['menu'];
 		while ($stack !== []) {
 			$item = array_shift($stack);
-			if (($item['id'] ?? null) === 'MijnGebruikelijkLoon') {
+			if (($item['id'] ?? null) === 'MyUsualWage') {
 				$entry = $item;
 			}
 			array_push($stack, ...($item['children'] ?? []));
 		}
-		self::assertNotNull($entry, 'MijnGebruikelijkLoon is a menu entry');
+		self::assertNotNull($entry, 'MyUsualWage is a menu entry');
 		self::assertSame(['user.administrationMode' => ['eq' => 'dga_single_person']], $entry['visibleIf']);
 
 		$page = $this->page($entry['route']);
-		self::assertSame('/mijn/gebruikelijk-loon', $page['route']);
+		self::assertSame('/my/usual-wage', $page['route']);
 	}//end testTheDgaMenuEntryResolvesToItsRoute()
 
 	/**
-	 * Mijn-hr-self-service "Records without userId never leak onto a Mijn page": MijnUrenstaten filters on
+	 * Mijn-hr-self-service "Records without userId never leak onto a Mijn page": MyTimesheets filters on
 	 * a required `userId: @me` (no `?`, so it is never dropped), and an exact match on the caller's uid can
 	 * never select a timesheet whose userId is null.
 	 *
@@ -197,7 +197,7 @@ class AdministrationModeDeclarationTest extends TestCase {
 	 * @return void
 	 */
 	public function testATimesheetWithoutUserIdNeverReachesMijnUrenstaten(): void {
-		$filter = $this->page('MijnUrenstaten')['config']['filter'];
+		$filter = $this->page('MyTimesheets')['config']['filter'];
 		self::assertSame('@me', $filter['userId']);
 
 		$timesheets = [
@@ -213,7 +213,7 @@ class AdministrationModeDeclarationTest extends TestCase {
 		}
 	}//end testATimesheetWithoutUserIdNeverReachesMijnUrenstaten()
 	/**
-	 * Irma-digid-auth "Current self-service surface is confirmed read-only for sensitive data": MijnLoonstroken
+	 * Irma-digid-auth "Current self-service surface is confirmed read-only for sensitive data": MyPayslips
 	 * disables Add and every row action, no Mijn page offers `iban` or `tenaamstelling` as an input, and a
 	 * change to either goes through the HR-approved change request.
 	 *
@@ -224,7 +224,7 @@ class AdministrationModeDeclarationTest extends TestCase {
 	public function testTheSelfServiceSurfaceIsReadOnlyForBankDetails(): void {
 		self::assertSame(
 			['showAdd' => false, 'showCopyAction' => false, 'showDeleteAction' => false, 'showEditAction' => false],
-			$this->page('MijnLoonstroken')['config']['actionToggles']
+			$this->page('MyPayslips')['config']['actionToggles']
 		);
 
 		foreach ($this->manifest()['pages'] as $page) {

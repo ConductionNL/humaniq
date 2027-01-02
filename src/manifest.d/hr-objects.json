@@ -3073,8 +3073,8 @@
 			"register": "humaniq",
 			"schema": "Payslip",
 			"params": {
-				"id": "MijnLoonstroken",
-				"route": "/mijn/loonstroken",
+				"id": "MyPayslips",
+				"route": "/my/payslips",
 				"title": "My payslips",
 				"columns": [
 					"period",

@@ -17,11 +17,11 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const read = (path) => JSON.parse(readFileSync(ROOT + path, 'utf8'))
-const page = read('src/manifest.d/close-day.json').pages.find((p) => p.id === 'MijnDagAfsluiten')
+const page = read('src/manifest.d/close-day.json').pages.find((p) => p.id === 'MyCloseDay')
 const widget = page.config.widgets[0]
 
-test('the page is a dashboard page on /mijn/dag-afsluiten, not a custom page', () => {
-	assert.equal(page.route, '/mijn/dag-afsluiten')
+test('the page is a dashboard page on /my/close-day, not a custom page', () => {
+	assert.equal(page.route, '/my/close-day')
 	assert.equal(page.type, 'dashboard')
 	assert.equal(page.component, undefined)
 	assert.deepEqual(page.config.layout.map((l) => l.widgetId), [widget.id])
@@ -69,10 +69,10 @@ test('the answer goes to the answer endpoint with the row day and object, never 
 })
 
 test('the page is in the Mijn menu, after My timesheets', () => {
-	const group = read('src/manifest.d/05-menu.json').menu.find((m) => m.id === 'MijnHrGroup')
+	const group = read('src/manifest.d/05-menu.json').menu.find((m) => m.id === 'MyHrGroup')
 	const ids = group.children.map((c) => c.id)
-	assert.equal(ids.indexOf('MijnDagAfsluiten'), ids.indexOf('MijnUrenstaten') + 1)
-	assert.equal(group.children.find((c) => c.id === 'MijnDagAfsluiten').route, page.id)
+	assert.equal(ids.indexOf('MyCloseDay'), ids.indexOf('MyTimesheets') + 1)
+	assert.equal(group.children.find((c) => c.id === 'MyCloseDay').route, page.id)
 })
 
 test('a row links to its object and lists its blocks as times', () => {

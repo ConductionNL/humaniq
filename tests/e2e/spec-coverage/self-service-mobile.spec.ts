@@ -121,7 +121,7 @@ test.describe('Mijn HR on a phone', () => {
 	})
 
 	test('Mijn HR meets what a phone checks before it offers Add to home screen @spec REQ-MOB-001', async ({ page }, testInfo) => {
-		await page.goto(`${APP_URL}/mijn`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_URL}/my`, { waitUntil: 'domcontentloaded' })
 
 		const href = await page.locator('link[rel="manifest"]').first().getAttribute('href')
 		expect(href, 'the page links the web manifest').toBeTruthy()
