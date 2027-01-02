@@ -281,7 +281,7 @@ class NlWntChecksTest extends TestCase {
 	 * @return void
 	 */
 	public function testPreExistingSeedPopulationStaysSilent(): void {
-		$seedPath = __DIR__ . '/../../../lib/Settings/register.d/hr-seed.json';
+		$seedPath = __DIR__ . '/../../../lib/Settings/demo.d/hr-seed.json';
 		self::assertFileExists($seedPath, 'The hr-seed fragment must exist.');
 
 		$seed = json_decode((string)file_get_contents($seedPath), true);

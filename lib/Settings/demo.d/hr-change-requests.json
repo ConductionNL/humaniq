@@ -1,0 +1,57 @@
+{
+    "x-humaniq-fragment": "hr-change-requests-demo",
+    "x-notes": "Example records for the demo dataset. They are imported only when an administrator asks for demo data (DemoDataService), never on install or upgrade; a person or organisation record in lib/Settings/register.d fails the seed-free-install test.",
+    "components": {
+        "objects": [
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "EmployeeChangeRequest",
+                        "slug": "change-request-jansen-adres"
+                    },
+                    "employeeId": "@ref:employee-jansen",
+                    "changeKind": "adres",
+                    "changes": {
+                        "straat": "Stationsplein",
+                        "huisnummer": "1",
+                        "postcode": "1234 AB",
+                        "woonplaats": "Utrecht",
+                        "land": "NL"
+                    },
+                    "previousValues": {
+                        "straat": null,
+                        "huisnummer": null,
+                        "postcode": null,
+                        "woonplaats": null,
+                        "land": null
+                    },
+                    "requestedBy": "admin",
+                    "approverRole": "none",
+                    "status": "goedgekeurd",
+                    "appliedAt": "2026-09-01T09:00:00+00:00",
+                    "decidedAt": "2026-09-01T09:00:00+00:00",
+                    "userId": "admin",
+                    "administrationId": "ADM-001"
+                },
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "EmployeeChangeRequest",
+                        "slug": "change-request-bakker-bankrekening"
+                    },
+                    "employeeId": "@ref:employee-bakker",
+                    "changeKind": "bankrekening",
+                    "changes": {
+                        "iban": "NL00BANK0123456789"
+                    },
+                    "previousValues": {
+                        "iban": null
+                    },
+                    "requestedBy": "admin",
+                    "approverRole": "hr",
+                    "status": "ingediend",
+                    "administrationId": "ADM-001"
+                }
+            ]
+    }
+}

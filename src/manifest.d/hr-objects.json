@@ -3148,7 +3148,16 @@
 				"route": "/contracts",
 				"title": "Contracts",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"type",
 					"startDate",
 					"endDate",
@@ -3181,7 +3190,16 @@
 				"route": "/payslips",
 				"title": "Payslips",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"period",
 					"jurisdiction",
 					"grossPay",
@@ -3478,7 +3496,16 @@
 				"route": "/reservation-payouts",
 				"title": "Reserve payouts",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"kind",
 					"reason",
 					"basisFrom",

@@ -289,7 +289,16 @@
 				"title": "Survey invitations",
 				"columns": [
 					"surveyId",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"status",
 					"closesOn"
 				],

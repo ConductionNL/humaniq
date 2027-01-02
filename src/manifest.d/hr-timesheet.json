@@ -524,7 +524,16 @@
 				"route": "/timesheets",
 				"title": "Timesheets",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"period",
 					"hours",
 					"entryCount",
@@ -559,7 +568,16 @@
 				"route": "/timesheets/approval",
 				"title": "Timesheet approval",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"period",
 					"hours",
 					"submittedAt",
@@ -598,7 +616,16 @@
 				"route": "/timesheets/team-approval",
 				"title": "Team timesheet approval",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"period",
 					"hours",
 					"submittedAt",

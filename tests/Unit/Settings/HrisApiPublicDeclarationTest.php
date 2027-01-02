@@ -97,7 +97,7 @@ class HrisApiPublicDeclarationTest extends TestCase {
 	 */
 	public function testAWiderGrantIsDocumentedNotSilentlyAllowed(): void {
 		$seed = null;
-		$raw  = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/register.d/hr-seed.json'), true, 512, JSON_THROW_ON_ERROR);
+		$raw  = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/demo.d/hr-seed.json'), true, 512, JSON_THROW_ON_ERROR);
 		$walk = function (array $node) use (&$walk, &$seed): void {
 			if (($node['@self']['schema'] ?? null) === 'IntegrationAccount') {
 				$seed = $node;

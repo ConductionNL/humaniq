@@ -222,7 +222,16 @@
 				"route": "/sick-leave",
 				"title": "Sick leave cases",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"firstSickDay",
 					"recoveredDate",
 					"status"

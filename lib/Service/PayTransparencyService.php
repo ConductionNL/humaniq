@@ -101,7 +101,7 @@ class PayTransparencyService implements PayTransparencyServiceInterface {
 			'otherOrUnknown' => (count($people) - $byGender['woman'] - $byGender['man']),
 			'overall' => $overall,
 			'categories' => $categories,
-			'quartiles' => $overall['tooSmall'] === true ? [] : $this->quartiles(people: $people),
+			'quartiles' => $overall['tooSmall'] === true ? [] : (new PayQuartiles())->split(people: $people),
 		];
 	}//end report()
 
@@ -328,40 +328,14 @@ class PayTransparencyService implements PayTransparencyServiceInterface {
 			'tooSmall' => false,
 			'women' => count($women),
 			'men' => count($men),
-			'meanGap' => $this->gap(men: $this->mean(values: array_column($men, 'hourly')), women: $this->mean(values: array_column($women, 'hourly'))),
-			'medianGap' => $this->gap(men: $this->median(values: array_column($men, 'hourly')), women: $this->median(values: array_column($women, 'hourly'))),
-			'variableMeanGap' => $this->gap(men: $this->mean(values: array_column($menPaid, 'variable')), women: $this->mean(values: array_column($womenPaid, 'variable'))),
-			'variableMedianGap' => $this->gap(men: $this->median(values: array_column($menPaid, 'variable')), women: $this->median(values: array_column($womenPaid, 'variable'))),
+			'meanGap' => (new PayGapMath())->gap(men: (new PayGapMath())->mean(values: array_column($men, 'hourly')), women: (new PayGapMath())->mean(values: array_column($women, 'hourly'))),
+			'medianGap' => (new PayGapMath())->gap(men: $this->median(values: array_column($men, 'hourly')), women: $this->median(values: array_column($women, 'hourly'))),
+			'variableMeanGap' => (new PayGapMath())->gap(men: (new PayGapMath())->mean(values: array_column($menPaid, 'variable')), women: (new PayGapMath())->mean(values: array_column($womenPaid, 'variable'))),
+			'variableMedianGap' => (new PayGapMath())->gap(men: $this->median(values: array_column($menPaid, 'variable')), women: $this->median(values: array_column($womenPaid, 'variable'))),
 			'womenReceivingVariable' => round((100.0 * count($womenPaid) / count($women)), 1),
 			'menReceivingVariable' => round((100.0 * count($menPaid) / count($men)), 1),
 		];
 	}//end indicators()
-
-	/**
-	 * The women and men of each pay quartile of the whole group, as shares.
-	 *
-	 * @param array<int, array{gender: string, category: string, hourly: float, variable: float}> $people The group.
-	 *
-	 * @return array<int, array{quartile: int, women: float, men: float}>
-	 */
-	private function quartiles(array $people): array {
-		$ranked = array_values(array_filter($people, static fn (array $person): bool => in_array($person['gender'], ['woman', 'man'], true)));
-		usort($ranked, static fn (array $a, array $b): int => $a['hourly'] <=> $b['hourly']);
-		$count = count($ranked);
-		$quartiles = [];
-		for ($quartile = 1; $quartile <= 4; $quartile++) {
-			$slice = array_slice($ranked, (int)floor(($quartile - 1) * $count / 4), ((int)floor($quartile * $count / 4) - (int)floor(($quartile - 1) * $count / 4)));
-			$women = count(array_filter($slice, static fn (array $person): bool => $person['gender'] === 'woman'));
-			$size = max(1, count($slice));
-			$quartiles[] = [
-				'quartile' => $quartile,
-				'women' => round((100.0 * $women / $size), 1),
-				'men' => round((100.0 * (count($slice) - $women) / $size), 1),
-			];
-		}
-
-		return $quartiles;
-	}//end quartiles()
 
 	/**
 	 * People per category.
@@ -396,33 +370,6 @@ class PayTransparencyService implements PayTransparencyServiceInterface {
 
 		return $counts;
 	}//end countByGender()
-
-	/**
-	 * The gap as a percentage of the men's figure; null without one.
-	 *
-	 * @param float|null $men   The men's figure.
-	 * @param float|null $women The women's figure.
-	 *
-	 * @return float|null
-	 */
-	private function gap(float|null $men, float|null $women): float|null {
-		if ($men === null || $women === null || $men <= 0.0) {
-			return null;
-		}
-
-		return round((100.0 * ($men - $women) / $men), 1);
-	}//end gap()
-
-	/**
-	 * The mean; null for nothing.
-	 *
-	 * @param array<int, float> $values The values.
-	 *
-	 * @return float|null
-	 */
-	private function mean(array $values): ?float {
-		return $values === [] ? null : (array_sum($values) / count($values));
-	}//end mean()
 
 	/**
 	 * The median; null for nothing.
