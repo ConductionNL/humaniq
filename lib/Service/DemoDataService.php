@@ -156,6 +156,25 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * @throws RuntimeException When no descriptor ships, it cannot be read, or it is not a JSON object or list.
 	 */
 	private function descriptorData(): array {
+		$data     = $this->readDescriptor();
+		$examples = $this->exampleObjects();
+		if ($examples === []) {
+			return $data;
+		}
+
+		$data['components']['objects'] = array_merge(($data['components']['objects'] ?? []), $examples);
+
+		return $data;
+	}//end descriptorData()
+
+	/**
+	 * The decoded mock descriptor, without the example records.
+	 *
+	 * @return array<mixed> The dataset.
+	 *
+	 * @throws RuntimeException When no descriptor ships, it cannot be read, or it is not a JSON object or list.
+	 */
+	private function readDescriptor(): array {
 		$path = $this->descriptorPath();
 		if (is_file($path) === false) {
 			throw new RuntimeException('No demo dataset ships with this app (' . self::DESCRIPTOR . ' not found).');
@@ -171,15 +190,8 @@ class DemoDataService implements DemoDataServiceInterface {
 			throw new RuntimeException('The demo dataset is not valid JSON: ' . $path);
 		}
 
-		$examples = $this->exampleObjects();
-		if ($examples === []) {
-			return $data;
-		}
-
-		$data['components']['objects'] = array_merge(($data['components']['objects'] ?? []), $examples);
-
 		return $data;
-	}//end descriptorData()
+	}//end readDescriptor()
 
 	/**
 	 * The example records of every `demo.d` fragment, in file-name order.
