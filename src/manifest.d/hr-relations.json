@@ -9,7 +9,16 @@
 				"route": "/relations-cases",
 				"title": "Relations cases",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"kind",
 					"openedOn",
 					"status",

@@ -9,7 +9,16 @@
                 "route": "/bevoegdheden",
                 "title": "Competences",
                 "columns": [
-                    "employeeId",
+                    {
+                    	"key": "employeeId",
+                    	"label": "Employee",
+                    	"widget": "fkResolve",
+                    	"widgetProps": {
+                    		"register": "humaniq",
+                    		"schema": "Employee",
+                    		"labelTemplate": "{firstName} {lastName}"
+                    	}
+                    },
                     "competenceCode",
                     "label",
                     "issuedOn",
@@ -105,7 +114,16 @@
                     "resourceId",
                     "start",
                     "end",
-                    "employeeId",
+                    {
+                    	"key": "employeeId",
+                    	"label": "Employee",
+                    	"widget": "fkResolve",
+                    	"widgetProps": {
+                    		"register": "humaniq",
+                    		"schema": "Employee",
+                    		"labelTemplate": "{firstName} {lastName}"
+                    	}
+                    },
                     "purpose"
                 ],
                 "sort": {
@@ -149,7 +167,16 @@
                 "route": "/kalenderabonnementen",
                 "title": "Calendar subscriptions",
                 "columns": [
-                    "employeeId",
+                    {
+                    	"key": "employeeId",
+                    	"label": "Employee",
+                    	"widget": "fkResolve",
+                    	"widgetProps": {
+                    		"register": "humaniq",
+                    		"schema": "Employee",
+                    		"labelTemplate": "{firstName} {lastName}"
+                    	}
+                    },
                     "label",
                     "active",
                     "lastPolledAt",

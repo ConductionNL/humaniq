@@ -740,7 +740,16 @@
 				"route": "/onboardings",
 				"title": "Onboardings",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"status",
 					"startDate",
 					"proeftijdEndDate"
@@ -768,7 +777,16 @@
 				"route": "/offboardings",
 				"title": "Offboardings",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"reason",
 					"status",
 					"lastWorkingDay"

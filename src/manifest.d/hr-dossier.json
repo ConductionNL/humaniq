@@ -295,7 +295,16 @@
 				"route": "/personnel-documents",
 				"title": "Personnel documents",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"requirementCode",
 					"issuedOn",
 					"validUntil",
@@ -351,7 +360,16 @@
 				"route": "/right-to-work-checks",
 				"title": "Right-to-work checks",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"onboardingId",
 					"documentType",
 					"documentExpiry",

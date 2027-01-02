@@ -9,7 +9,16 @@
 				"route": "/cost-allocations",
 				"title": "Cost allocations",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"basis",
 					"startDate",
 					"endDate",
@@ -60,7 +69,16 @@
 					"period",
 					"costCenter",
 					"projectId",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"gross",
 					"employerCharges",
 					"totalCost",
