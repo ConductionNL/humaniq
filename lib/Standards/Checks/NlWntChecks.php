@@ -26,7 +26,7 @@
  *
  * This provider does NOT implement SeedsObjects: wnt-disclosure ships its
  * topfunctionaris Employee + WntDisclosure seeds declaratively in
- * lib/Settings/register.d/hr-seed.json (design.md Seed Data), so `seedSpec()`
+ * lib/Settings/demo.d/hr-seed.json (design.md Seed Data), so `seedSpec()`
  * returns [] -- the NlPayrollChecks/NlDgaChecks precedent for a check whose
  * fixtures live in the register seed, not in a provider seed-object.
  *
