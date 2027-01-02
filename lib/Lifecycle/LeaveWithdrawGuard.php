@@ -134,8 +134,16 @@ final class LeaveWithdrawGuard implements LifecycleTransitionGuardInterface {
 		}
 
 		$start = (new DateValues())->leadingDate(value: (string)($object['startDate'] ?? ''));
-		$today = ($this->today ?? new DateTimeImmutable('today'))->setTime(0, 0);
-		return $start !== null && $start > $today;
+		return $start !== null && $start > $this->startOfToday();
 	}//end mayStillWithdraw()
+
+	/**
+	 * The start of the day the withdrawal happens.
+	 *
+	 * @return DateTimeImmutable
+	 */
+	private function startOfToday(): DateTimeImmutable {
+		return ($this->today ?? new DateTimeImmutable('today'))->setTime(0, 0);
+	}//end startOfToday()
 
 }//end class
