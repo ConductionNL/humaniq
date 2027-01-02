@@ -1,0 +1,9 @@
+{
+  "change": "third-party-payments-template",
+  "project": "humaniq",
+  "repo": "ConductionNL/humaniq",
+  "base_branch": "main",
+  "tracking_issue": 1783,
+  "feature_branch": "feature/1783/third-party-payments-template",
+  "created": "2027-01-01"
+}

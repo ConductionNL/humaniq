@@ -27,7 +27,7 @@ use OCA\Humaniq\Service\ThirdPartyPaymentServices;
 use OCA\Humaniq\Service\CallerContext;
 use OCA\Humaniq\Controller\ThirdPartyReportController;
 use OCA\Humaniq\Service\HumaniqRoles;
-use OCA\Humaniq\Service\ThirdPartyReportService;
+use OCA\Humaniq\Service\Ib47MessageAdapter;
 use OCA\Humaniq\Service\ThirdPartyStatementService;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\PayrollDeskAccess;
@@ -50,12 +50,12 @@ class ThirdPartyReportControllerTest extends TestCase {
 	 *
 	 * @param bool                                              $hr       Whether the caller is HR.
 	 * @param array<string, list<array<string, mixed>>>         $readable Readable rows per schema.
-	 * @param ThirdPartyReportService|null    $service    The report service.
+	 * @param Ib47MessageAdapter|null    $service    The report service.
 	 * @param ThirdPartyStatementService|null $statements The statement service.
 	 *
 	 * @return ThirdPartyReportController
 	 */
-	private function controller(bool $hr, array $readable, ?ThirdPartyReportService $service = null, ?ThirdPartyStatementService $statements = null, bool $hrOnly = false): ThirdPartyReportController {
+	private function controller(bool $hr, array $readable, ?Ib47MessageAdapter $service = null, ?ThirdPartyStatementService $statements = null, bool $hrOnly = false): ThirdPartyReportController {
 		$objects = new class($readable) {
 
 			/**
@@ -148,7 +148,7 @@ class ThirdPartyReportControllerTest extends TestCase {
 		return new ThirdPartyReportController(
 			$this->createMock(IRequest::class),
 			$settings,
-			new ThirdPartyPaymentServices(($service ?? $this->createMock(ThirdPartyReportService::class)), ($statements ?? $this->createMock(ThirdPartyStatementService::class))),
+			new ThirdPartyPaymentServices(($service ?? $this->createMock(Ib47MessageAdapter::class)), ($statements ?? $this->createMock(ThirdPartyStatementService::class))),
 			$caller,
 			new PayrollDeskAccess($caller, $settings)
 		);
@@ -160,7 +160,7 @@ class ThirdPartyReportControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmployeeIsRefused(): void {
-		$service = $this->createMock(ThirdPartyReportService::class);
+		$service = $this->createMock(Ib47MessageAdapter::class);
 		$service->expects($this->never())->method('assemble');
 		$statements = $this->createMock(ThirdPartyStatementService::class);
 		$statements->expects($this->never())->method('generateForReport');
@@ -192,7 +192,7 @@ class ThirdPartyReportControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testPayrollAssemblesAYear(): void {
-		$service = $this->createMock(ThirdPartyReportService::class);
+		$service = $this->createMock(Ib47MessageAdapter::class);
 		$service->expects($this->exactly(2))->method('assemble')->with('ADM-001', 2026, 'payroll-1')->willReturnOnConsecutiveCalls(
 			['status' => 'assembled', 'reportId' => 'r-1', 'lineCount' => 2, 'totalAmount' => 1226, 'blockingFindings' => 0, 'warningFindings' => 0],
 			['status' => 'refused-not-concept', 'reportId' => 'r-1', 'message' => 'Dit overzicht is al klaargezet of verzonden; heropen het eerst.']
@@ -206,12 +206,28 @@ class ThirdPartyReportControllerTest extends TestCase {
 	}//end testPayrollAssemblesAYear()
 
 	/**
+	 * When the report engine cannot render the figures, the route answers 503
+	 * and passes the service's message on.
+	 *
+	 * @return void
+	 */
+	public function testAnUnavailableEngineIsA503(): void {
+		$service = $this->createMock(Ib47MessageAdapter::class);
+		$service->expects($this->once())->method('assemble')->with('ADM-001', 2026, 'payroll-1')->willReturn(['status' => 'engine-unavailable', 'reportId' => '', 'message' => 'De cijfers kunnen nu niet worden berekend; probeer het later opnieuw.']);
+		$controller = $this->controller(true, ['hrAdministration' => [['administrationId' => 'ADM-001']]], $service);
+
+		$response = $controller->assemble('ADM-001', '2026');
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('engine-unavailable', $response->getData()['status']);
+	}//end testAnUnavailableEngineIsA503()
+
+	/**
 	 * HR, outside the payroll group, assembles a year too.
 	 *
 	 * @return void
 	 */
 	public function testHrAssemblesAYear(): void {
-		$service = $this->createMock(ThirdPartyReportService::class);
+		$service = $this->createMock(Ib47MessageAdapter::class);
 		$service->expects($this->once())->method('assemble')->with('ADM-001', 2026, 'payroll-1')->willReturn(['status' => 'assembled', 'reportId' => 'r-1', 'lineCount' => 1]);
 		$controller = $this->controller(true, ['hrAdministration' => [['administrationId' => 'ADM-001']]], $service, null, true);
 
