@@ -17,7 +17,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/HrDocumentService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/HrDocumentService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/HrDocumentService.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/HrDocumentSigningService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/InterviewSyncEngine.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/InterviewSyncEngine.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/LeaveCalendarService.php"/>
