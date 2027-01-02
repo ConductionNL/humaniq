@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#requirement-the-yearly-third-party-payments-report-shall-take-its-figures-from-a-report-template-req-ubd-004
+ * @spec openspec/specs/third-party-payments/spec.md#requirement-the-yearly-third-party-payments-report-shall-take-its-figures-from-a-report-template-req-ubd-004
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use RuntimeException;
 /**
  * The third-party payments figures from OpenRegister's report engine.
  *
- * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#scenario-the-screen-and-the-route-read-the-engine
+ * @spec openspec/specs/third-party-payments/spec.md#scenario-the-screen-and-the-route-read-the-engine
  */
 class ThirdPartyTemplateRender {
 
@@ -65,7 +65,7 @@ class ThirdPartyTemplateRender {
 	 *
 	 * @throws RuntimeException When the template is not installed or the engine answers no json.
 	 *
-	 * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#scenario-the-screen-and-the-route-read-the-engine
+	 * @spec openspec/specs/third-party-payments/spec.md#scenario-the-screen-and-the-route-read-the-engine
 	 */
 	public function totalsPerPayee(string $administrationId, int $year): array {
 		$engine = new ReportTemplateEngine(container: $this->container);

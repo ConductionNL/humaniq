@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#scenario-the-screen-and-the-route-read-the-engine
+ * @spec openspec/specs/third-party-payments/spec.md#scenario-the-screen-and-the-route-read-the-engine
  */
 
 declare(strict_types=1);

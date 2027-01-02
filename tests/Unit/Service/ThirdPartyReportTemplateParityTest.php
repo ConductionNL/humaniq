@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#scenario-the-template-gives-the-same-figures
+ * @spec openspec/specs/third-party-payments/spec.md#scenario-the-template-gives-the-same-figures
  */
 
 declare(strict_types=1);
@@ -197,11 +197,21 @@ class ThirdPartyReportTemplateParityTest extends TestCase {
 	}//end testACutPaymentDatesListIsRefused()
 
 	/**
-	 * A render without the section gives no totals.
+	 * A render without the per-payee section is refused, never read as no payments.
 	 *
 	 * @return void
 	 */
-	public function testARenderWithoutTheSectionGivesNoTotals(): void {
-		self::assertSame([], (new ThirdPartyTemplateFigures())->totalsPerPayee(render: ['sections' => [['title' => 'Something else', 'table' => ['rows' => [['payee-a', 1, 0]]]]]]));
-	}//end testARenderWithoutTheSectionGivesNoTotals()
+	public function testARenderWithoutThePerPayeeSectionIsRefused(): void {
+		$this->expectException(RuntimeException::class);
+		(new ThirdPartyTemplateFigures())->totalsPerPayee(render: ['sections' => [['title' => 'Something else', 'table' => ['rows' => [['payee-a', 1, 0]]]]]]);
+	}//end testARenderWithoutThePerPayeeSectionIsRefused()
+
+	/**
+	 * A section that is present but empty still means no payments.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyPerPayeeSectionGivesNoTotals(): void {
+		self::assertSame([], (new ThirdPartyTemplateFigures())->totalsPerPayee(render: ['sections' => [['title' => 'Payments per payee', 'table' => ['rows' => []]]]]));
+	}//end testAnEmptyPerPayeeSectionGivesNoTotals()
 }//end class
