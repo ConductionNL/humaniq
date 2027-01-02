@@ -16712,8 +16712,22 @@
 					"changeKind",
 					"status",
 					"approverRole",
-					"requestedBy",
-					"decidedBy",
+					{
+						"key": "requestedBy",
+						"label": "Requested by",
+						"widget": "avatar",
+						"widgetProps": {
+							"user": true
+						}
+					},
+					{
+						"key": "decidedBy",
+						"label": "Decided by",
+						"widget": "avatar",
+						"widgetProps": {
+							"user": true
+						}
+					},
 					"decidedAt"
 				],
 				"defaultOrder": "decidedAt",
