@@ -105,13 +105,23 @@ class ThirdPartyReportController extends Controller {
 
 		// The year is refused above when malformed, so it is an int here.
 		$outcome = $this->payments->reports->assemble($administrationId, (int)$year, $uid);
-		$status = (string)($outcome['status'] ?? '');
-		if ($status === 'engine-unavailable') {
-			return new JSONResponse($outcome, 503);
-		}
-
-		return new JSONResponse($outcome, ($status === 'assembled' ? 200 : 409));
+		return new JSONResponse($outcome, self::assembleStatus(status: (string)($outcome['status'] ?? '')));
 	}//end assemble()
+
+	/**
+	 * The HTTP status of an assemble outcome: 200 assembled, 503 when the report engine cannot render, else 409.
+	 *
+	 * @param string $status The outcome's status.
+	 *
+	 * @return int
+	 */
+	private static function assembleStatus(string $status): int {
+		return match ($status) {
+			'assembled' => 200,
+			'engine-unavailable' => 503,
+			default => 409,
+		};
+	}//end assembleStatus()
 
 	/**
 	 * The response refusing a malformed assemble request or an unreadable administration, or null.

@@ -108,31 +108,63 @@ class Ib47MessageAdapter {
 	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-001
 	 */
 	public function assemble(string $administrationId, int $year, string $userId): array {
-		$current = $this->reportOf(administrationId: $administrationId, year: $year);
-		if ($current !== null && (string)($current['status'] ?? '') !== 'concept') {
-			return ['status' => 'refused-not-concept', 'reportId' => (string)$current['id'], 'message' => 'Dit overzicht is al klaargezet of verzonden; heropen het eerst.'];
-		}
-
-		try {
-			$totals = $this->figures->totalsPerPayee(administrationId: $administrationId, year: $year);
-		} catch (RuntimeException $exception) {
-			$this->logger->warning('Third-party payments report: the report engine could not render the figures', ['exception' => $exception]);
-			return ['status' => 'engine-unavailable', 'reportId' => (string)($current['id'] ?? ''), 'message' => 'De cijfers kunnen nu niet worden berekend; probeer het later opnieuw.'];
-		}
-
-		if ($totals === []) {
-			return ['status' => 'nothing-to-report', 'reportId' => (string)($current['id'] ?? ''), 'message' => 'Er zijn in ' . $year . ' geen betalingen aan derden geregistreerd.'];
-		}
-
 		$run = new Ib47MessageRun();
 		$run->administrationId = $administrationId;
 		$run->year = $year;
 		$run->userId = $userId;
-		$run->current = $current;
-		$run->totals = $totals;
+		$run->current = $this->reportOf(administrationId: $administrationId, year: $year);
+
+		$refusal = $this->loadTotals(run: $run);
+		if ($refusal !== null) {
+			return $refusal;
+		}
 
 		return $this->assembled(run: $run);
 	}//end assemble()
+
+	/**
+	 * Load the engine's totals per payee into the run. Answers the outcome that
+	 * stops assembling (the report is not in concept, the engine cannot render,
+	 * or nothing was paid), or null when the run can be assembled.
+	 *
+	 * @param Ib47MessageRun $run The run, with its administration, year and current report.
+	 *
+	 * @return array{status: string, reportId: string, message: string}|null
+	 */
+	private function loadTotals(Ib47MessageRun $run): ?array {
+		$reportId = (string)($run->current['id'] ?? '');
+		if ($run->current !== null && (string)($run->current['status'] ?? '') !== 'concept') {
+			return ['status' => 'refused-not-concept', 'reportId' => $reportId, 'message' => 'Dit overzicht is al klaargezet of verzonden; heropen het eerst.'];
+		}
+
+		if ($this->engineTotals(run: $run) === false) {
+			return ['status' => 'engine-unavailable', 'reportId' => $reportId, 'message' => 'De cijfers kunnen nu niet worden berekend; probeer het later opnieuw.'];
+		}
+
+		if ($run->totals === []) {
+			return ['status' => 'nothing-to-report', 'reportId' => $reportId, 'message' => 'Er zijn in ' . $run->year . ' geen betalingen aan derden geregistreerd.'];
+		}
+
+		return null;
+	}//end loadTotals()
+
+	/**
+	 * Put the report engine's totals per payee on the run; false, logged, when the engine cannot render them.
+	 *
+	 * @param Ib47MessageRun $run The run, with its administration and year.
+	 *
+	 * @return bool
+	 */
+	private function engineTotals(Ib47MessageRun $run): bool {
+		try {
+			$run->totals = $this->figures->totalsPerPayee(administrationId: $run->administrationId, year: $run->year);
+		} catch (RuntimeException $exception) {
+			$this->logger->warning('Third-party payments report: the report engine could not render the figures', ['exception' => $exception]);
+			return false;
+		}
+
+		return true;
+	}//end engineTotals()
 
 	/**
 	 * Build the lines, the findings and the message, and store the report.

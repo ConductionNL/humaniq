@@ -78,11 +78,7 @@ class ThirdPartyTemplateFigures {
 				continue;
 			}
 
-			$totals[$payeeId] = [
-				'cents' => ((int)round((float)($row[1] ?? 0) * 100) + (int)round((float)($row[2] ?? 0) * 100)),
-				'first' => ($dates[$payeeId]['first'] ?? ''),
-				'last'  => ($dates[$payeeId]['last'] ?? ''),
-			];
+			$totals[$payeeId] = self::entry(row: $row, dates: ($dates[$payeeId] ?? []));
 		}
 
 		uksort($totals, static fn (string $a, string $b): int => [$totals[$a]['first'], $a] <=> [$totals[$b]['first'], $b]);
@@ -101,16 +97,12 @@ class ThirdPartyTemplateFigures {
 	private static function datesPerPayee(array $rows): array {
 		$dates = [];
 		foreach ($rows as $row) {
-			if (count($row) < 2) {
-				throw new RuntimeException('The payment dates section was cut at its limit; the first and last payment dates would be incomplete.');
-			}
-
-			$payeeId = (string)($row[0] ?? '');
-			$paidOn  = (string)($row[1] ?? '');
-			if ($payeeId === '' || $paidOn === '') {
+			$pair = self::dateRow(row: $row);
+			if ($pair === null) {
 				continue;
 			}
 
+			[$payeeId, $paidOn] = $pair;
 			$first = ($dates[$payeeId]['first'] ?? $paidOn);
 			$last  = ($dates[$payeeId]['last'] ?? $paidOn);
 			$dates[$payeeId] = ['first' => min($first, $paidOn), 'last' => max($last, $paidOn)];
@@ -118,6 +110,45 @@ class ThirdPartyTemplateFigures {
 
 		return $dates;
 	}//end datesPerPayee()
+
+	/**
+	 * One payment dates row as payee id and date, or null when either is missing.
+	 *
+	 * @param array<int, mixed> $row The row: payee id, paid on.
+	 *
+	 * @return array{0: string, 1: string}|null
+	 *
+	 * @throws RuntimeException When the row is the engine's limit row.
+	 */
+	private static function dateRow(array $row): ?array {
+		if (count($row) < 2) {
+			throw new RuntimeException('The payment dates section was cut at its limit; the first and last payment dates would be incomplete.');
+		}
+
+		$payeeId = (string)($row[0] ?? '');
+		$paidOn  = (string)($row[1] ?? '');
+		if ($payeeId === '' || $paidOn === '') {
+			return null;
+		}
+
+		return [$payeeId, $paidOn];
+	}//end dateRow()
+
+	/**
+	 * One payee's totals: fees plus expense allowances in cents, and its first and last payment date.
+	 *
+	 * @param array<int, mixed>                   $row   The per-payee row: payee id, fees, expense allowances.
+	 * @param array{first?: string, last?: string} $dates The payee's dates.
+	 *
+	 * @return array{cents: int, first: string, last: string}
+	 */
+	private static function entry(array $row, array $dates): array {
+		return [
+			'cents' => ((int)round((float)($row[1] ?? 0) * 100) + (int)round((float)($row[2] ?? 0) * 100)),
+			'first' => ($dates['first'] ?? ''),
+			'last'  => ($dates['last'] ?? ''),
+		];
+	}//end entry()
 
 	/**
 	 * The table rows of the section with this title; none when the render lacks it.
