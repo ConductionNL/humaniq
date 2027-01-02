@@ -1,6 +1,6 @@
 {
     "x-humaniq-fragment": "hr-report-templates",
-    "x-notes": "Report templates humaniq ships as seed objects in OpenRegister's report-templates register (report_templates_register.json in openregister), so the report engine computes, exports and schedules them with the reader's rights. wpm-report: the business kilometres of the yearly WPM report (openspec/changes/wpm-report-template). Render it for one administration over the calendar year: parameter administrationId, period from <year>-01-01 to <year>-12-31 on expenseDate. wpm-commute-report: the commuting kilometres of the 214-day rule (distance one way x days per week x months active x 214 / 30, which is the calculator's return trip on 214 days scaled by days per week and months / 12) and the arrangements without a mode. wpm-headcount-report: people employed on at least one day of the year. A template has one data source, so each source is its own template; the humaniq step that reads them is the next slice of humaniq#1779. payroll-audit-report: the provenance of one payroll run for an auditor (openspec/changes/payroll-audit-report). Render it with parameter payrollRunId; it has no date field, a run is one period. The per-payslip engine version, calculation time and input snapshot are not in the template yet, because the engine cannot list rows; the change names the step that adds them. third-party-payments: the totals per payee of the yearly third-party payments report (IB47, openspec/changes/third-party-payments-template). Render it with parameter administrationId over the calendar year on paidOn; the IB47 adapter maps its rows and computes no figures.",
+    "x-notes": "Report templates humaniq ships as seed objects in OpenRegister's report-templates register (report_templates_register.json in openregister), so the report engine computes, exports and schedules them with the reader's rights. wpm-report: the business kilometres of the yearly WPM report (openspec/changes/wpm-report-template). Render it for one administration over the calendar year: parameter administrationId, period from <year>-01-01 to <year>-12-31 on expenseDate. wpm-commute-report: the commuting kilometres of the 214-day rule (distance one way x days per week x months active x 214 / 30, which is the calculator's return trip on 214 days scaled by days per week and months / 12) and the arrangements without a mode. wpm-headcount-report: people employed on at least one day of the year. A template has one data source, so each source is its own template; the humaniq step that reads them is the next slice of humaniq#1779. payroll-audit-report: the provenance of one payroll run for an auditor (openspec/changes/payroll-audit-report). Render it with parameter payrollRunId; it has no date field, a run is one period. The per-payslip engine version, calculation time and input snapshot are not in the template yet, because the engine cannot list rows; the change names the step that adds them. third-party-payments: the totals per payee of the yearly third-party payments report (IB47, openspec/changes/third-party-payments-template). Render it with parameter administrationId over the calendar year on paidOn; the per-payee section gives the sums and the payment dates section the first and last payment date, because the engine's grouped min and max are numeric and turn a date into a number; the IB47 adapter maps its rows and computes no figures.",
     "components": {
         "objects": [
             {
@@ -275,20 +275,28 @@
                                 "field": "expenseAllowance",
                                 "as": "expenseAllowance",
                                 "label": "Expense allowances"
-                            },
-                            {
-                                "metric": "min",
-                                "field": "paidOn",
-                                "as": "firstPaidOn",
-                                "label": "First payment"
-                            },
-                            {
-                                "metric": "max",
-                                "field": "paidOn",
-                                "as": "lastPaidOn",
-                                "label": "Last payment"
                             }
                         ]
+                    },
+                    {
+                        "key": "paymentDates",
+                        "title": "Payment dates",
+                        "type": "rows",
+                        "columns": [
+                            {
+                                "field": "payeeId",
+                                "title": "Payee"
+                            },
+                            {
+                                "field": "paidOn",
+                                "title": "Paid on"
+                            }
+                        ],
+                        "sort": {
+                            "field": "paidOn",
+                            "direction": "asc"
+                        },
+                        "limit": 50000
                     }
                 ],
                 "formats": [

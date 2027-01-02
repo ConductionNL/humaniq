@@ -29,6 +29,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use RuntimeException;
+
 /**
  * The totals per payee from the `third-party-payments` template's json render.
  *
@@ -44,19 +46,33 @@ class ThirdPartyTemplateFigures {
 	public const PER_PAYEE_SECTION = 'Payments per payee';
 
 	/**
+	 * The title of the template's payment dates section.
+	 *
+	 * @var string
+	 */
+	public const PAYMENT_DATES_SECTION = 'Payment dates';
+
+	/**
 	 * The totals per payee id: cents (fees plus expense allowances), first and
 	 * last payment date, ordered by first payment date and then payee id. A row
 	 * without a payee id is left out, as the old code skipped such payments.
+	 *
+	 * The sums come from the per-payee section. The dates come from the payment
+	 * dates section, because the engine's grouped min and max are numeric and
+	 * would turn a date such as 2026-03-15 into 2026.
 	 *
 	 * @param array<string, mixed> $render The engine's json render of the template.
 	 *
 	 * @return array<string, array{cents: int, first: string, last: string}>
 	 *
+	 * @throws RuntimeException When the payment dates section was cut at its limit, so the dates would be incomplete.
+	 *
 	 * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#scenario-the-template-gives-the-same-figures
 	 */
 	public static function totalsPerPayee(array $render): array {
+		$dates  = self::datesPerPayee(rows: self::rows(render: $render, title: self::PAYMENT_DATES_SECTION));
 		$totals = [];
-		foreach (self::rows(render: $render) as $row) {
+		foreach (self::rows(render: $render, title: self::PER_PAYEE_SECTION) as $row) {
 			$payeeId = (string)($row[0] ?? '');
 			if ($payeeId === '') {
 				continue;
@@ -64,8 +80,8 @@ class ThirdPartyTemplateFigures {
 
 			$totals[$payeeId] = [
 				'cents' => ((int)round((float)($row[1] ?? 0) * 100) + (int)round((float)($row[2] ?? 0) * 100)),
-				'first' => (string)($row[3] ?? ''),
-				'last'  => (string)($row[4] ?? ''),
+				'first' => ($dates[$payeeId]['first'] ?? ''),
+				'last'  => ($dates[$payeeId]['last'] ?? ''),
 			];
 		}
 
@@ -74,15 +90,46 @@ class ThirdPartyTemplateFigures {
 	}//end totalsPerPayee()
 
 	/**
-	 * The table rows of the per-payee section; none when the render lacks it.
+	 * The first and last payment date per payee id, compared as text (Y-m-d).
+	 *
+	 * @param list<array<int, mixed>> $rows The payment dates rows: payee id, paid on.
+	 *
+	 * @return array<string, array{first: string, last: string}>
+	 *
+	 * @throws RuntimeException When the list ends with the engine's limit row.
+	 */
+	private static function datesPerPayee(array $rows): array {
+		$dates = [];
+		foreach ($rows as $row) {
+			if (count($row) < 2) {
+				throw new RuntimeException('The payment dates section was cut at its limit; the first and last payment dates would be incomplete.');
+			}
+
+			$payeeId = (string)($row[0] ?? '');
+			$paidOn  = (string)($row[1] ?? '');
+			if ($payeeId === '' || $paidOn === '') {
+				continue;
+			}
+
+			$first = ($dates[$payeeId]['first'] ?? $paidOn);
+			$last  = ($dates[$payeeId]['last'] ?? $paidOn);
+			$dates[$payeeId] = ['first' => min($first, $paidOn), 'last' => max($last, $paidOn)];
+		}
+
+		return $dates;
+	}//end datesPerPayee()
+
+	/**
+	 * The table rows of the section with this title; none when the render lacks it.
 	 *
 	 * @param array<string, mixed> $render The engine's json render.
+	 * @param string               $title  The section title.
 	 *
 	 * @return list<array<int, mixed>>
 	 */
-	private static function rows(array $render): array {
+	private static function rows(array $render, string $title): array {
 		foreach ((array)($render['sections'] ?? []) as $section) {
-			if ((string)($section['title'] ?? '') === self::PER_PAYEE_SECTION) {
+			if ((string)($section['title'] ?? '') === $title) {
 				return array_values((array)($section['table']['rows'] ?? []));
 			}
 		}

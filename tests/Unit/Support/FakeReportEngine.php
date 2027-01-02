@@ -283,7 +283,12 @@ class FakeReportEngine extends ReportTemplateGenerator {
 			usort($objects, static fn (array $a, array $b): int => $sign * ((float)($a[$sortField] ?? 0) <=> (float)($b[$sortField] ?? 0)));
 		}
 
-		$rows = array_map(static fn (array $object): array => array_map(static fn (string $field): mixed => ($object[$field] ?? null), $fields), array_slice($objects, 0, (int)($section['limit'] ?? 1000)));
+		$limit = (int)($section['limit'] ?? 1000);
+		$rows  = array_map(static fn (array $object): array => array_map(static fn (string $field): mixed => ($object[$field] ?? null), $fields), array_slice($objects, 0, $limit));
+		if (count($objects) > $limit) {
+			// As the engine's ReportRowList::table(): a cut list ends with a one-cell row naming the limit.
+			$rows[] = [sprintf('Showing the first %d of %d objects (limit %d).', $limit, count($objects), $limit)];
+		}
 
 		return ['title' => (string)($section['title'] ?? ''), 'type' => 'rows', 'groups' => [], 'table' => ['columns' => $titles, 'rows' => $rows]];
 	}//end rowsSection()
@@ -358,8 +363,9 @@ class FakeReportEngine extends ReportTemplateGenerator {
 	/**
 	 * A grouped section with a `metrics` list, laid out as the engine's
 	 * ReportGroupedTable::metricsTable(): the group heading and one column per
-	 * metric label, one row per group. Knows sum, min and max; min and max
-	 * compare the raw values, so a date string orders as a date.
+	 * metric label, one row per group. Knows sum, min and max; like the
+	 * engine's ReportMetricGroups, every value is a number, so the min of a
+	 * date string such as 2026-03-15 is 2026.
 	 *
 	 * @param array<string, mixed> $template The template.
 	 * @param array<string, mixed> $section  The section.
@@ -381,8 +387,8 @@ class FakeReportEngine extends ReportTemplateGenerator {
 				$values = array_values(array_filter(array_map(static fn (array $object): mixed => ($object[$metric['field']] ?? null), $objects), static fn (mixed $value): bool => $value !== null && $value !== ''));
 				$row[] = match ((string)$metric['metric']) {
 					'sum' => array_sum(array_map('floatval', $values)),
-					'min' => ($values === [] ? null : min($values)),
-					'max' => ($values === [] ? null : max($values)),
+					'min' => ($values === [] ? null : min(array_map('floatval', $values))),
+					'max' => ($values === [] ? null : max(array_map('floatval', $values))),
 				};
 			}
 

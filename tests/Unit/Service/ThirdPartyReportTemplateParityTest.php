@@ -35,6 +35,7 @@ use OCA\Humaniq\Tests\Unit\Support\FakeReportEngine;
 use OCA\OpenRegister\Search\Service\Reporting\ReportPeriod;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 #[CoversClass(ThirdPartyTemplateFigures::class)]
 class ThirdPartyReportTemplateParityTest extends TestCase {
@@ -147,10 +148,53 @@ class ThirdPartyReportTemplateParityTest extends TestCase {
 		self::assertSame(ThirdPartyTemplateFigures::PER_PAYEE_SECTION, $template['sections'][0]['title']);
 		self::assertSame('payeeId', $template['sections'][0]['groupBy']);
 		self::assertSame(
-			[['sum', 'amount'], ['sum', 'expenseAllowance'], ['min', 'paidOn'], ['max', 'paidOn']],
+			[['sum', 'amount'], ['sum', 'expenseAllowance']],
 			array_map(static fn (array $metric): array => [$metric['metric'], $metric['field']], $template['sections'][0]['metrics'])
 		);
+		self::assertSame(ThirdPartyTemplateFigures::PAYMENT_DATES_SECTION, $template['sections'][1]['title']);
+		self::assertSame('rows', $template['sections'][1]['type']);
+		self::assertSame(['payeeId', 'paidOn'], array_column($template['sections'][1]['columns'], 'field'));
 	}//end testTheTemplateGroupsPerPayeeOverTheYear()
+
+	/**
+	 * The first and last dates are the date strings of the payment rows, not
+	 * the numbers a grouped min or max would give.
+	 *
+	 * @return void
+	 */
+	public function testTheDatesComeFromThePaymentRows(): void {
+		$render = [
+			'sections' => [
+				['title' => ThirdPartyTemplateFigures::PER_PAYEE_SECTION, 'table' => ['rows' => [['payee-a', 150, 10.5], ['payee-b', 20, 0]]]],
+				['title' => ThirdPartyTemplateFigures::PAYMENT_DATES_SECTION, 'table' => ['rows' => [['payee-b', '2026-02-01'], ['payee-a', '2026-11-30'], ['payee-a', '2026-03-15'], ['', '2026-01-01']]]],
+			],
+		];
+
+		self::assertSame(
+			[
+				'payee-b' => ['cents' => 2000, 'first' => '2026-02-01', 'last' => '2026-02-01'],
+				'payee-a' => ['cents' => 16050, 'first' => '2026-03-15', 'last' => '2026-11-30'],
+			],
+			ThirdPartyTemplateFigures::totalsPerPayee(render: $render)
+		);
+	}//end testTheDatesComeFromThePaymentRows()
+
+	/**
+	 * A payment dates list cut at its limit is refused, so no date is guessed.
+	 *
+	 * @return void
+	 */
+	public function testACutPaymentDatesListIsRefused(): void {
+		$render = [
+			'sections' => [
+				['title' => ThirdPartyTemplateFigures::PER_PAYEE_SECTION, 'table' => ['rows' => [['payee-a', 150, 0]]]],
+				['title' => ThirdPartyTemplateFigures::PAYMENT_DATES_SECTION, 'table' => ['rows' => [['payee-a', '2026-03-15'], ['Showing the first 1 of 2 objects (limit 1).']]]],
+			],
+		];
+
+		$this->expectException(RuntimeException::class);
+		ThirdPartyTemplateFigures::totalsPerPayee(render: $render);
+	}//end testACutPaymentDatesListIsRefused()
 
 	/**
 	 * A render without the section gives no totals.
@@ -158,6 +202,6 @@ class ThirdPartyReportTemplateParityTest extends TestCase {
 	 * @return void
 	 */
 	public function testARenderWithoutTheSectionGivesNoTotals(): void {
-		self::assertSame([], ThirdPartyTemplateFigures::totalsPerPayee(render: ['sections' => [['title' => 'Something else', 'table' => ['rows' => [['payee-a', 1, 0, '2026-01-01', '2026-01-01']]]]]]));
+		self::assertSame([], ThirdPartyTemplateFigures::totalsPerPayee(render: ['sections' => [['title' => 'Something else', 'table' => ['rows' => [['payee-a', 1, 0]]]]]]));
 	}//end testARenderWithoutTheSectionGivesNoTotals()
 }//end class
