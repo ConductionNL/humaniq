@@ -64,9 +64,14 @@ class NlHr21SeedAuditTest extends TestCase {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function seeded(string $schema): array {
-		$seed = json_decode((string)file_get_contents(self::ROOT . 'lib/Settings/register.d/hr-seed.json'), true);
+		$objects = [];
+		foreach (['register.d', 'demo.d'] as $directory) {
+			$seed = json_decode((string)file_get_contents(self::ROOT . 'lib/Settings/' . $directory . '/hr-seed.json'), true);
+			$objects = array_merge($objects, $seed['components']['objects']);
+		}
+
 		$rows = [];
-		foreach ($seed['components']['objects'] as $object) {
+		foreach ($objects as $object) {
 			if (($object['@self']['schema'] ?? '') === $schema) {
 				$rows[(string)$object['@self']['slug']] = $object;
 			}

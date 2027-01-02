@@ -42,7 +42,7 @@ class TeamApprovalScopeTest extends TestCase {
 	 */
 	private function seededTimesheets(): array {
 		$rows = [];
-		foreach (glob(dirname(__DIR__, 3) . '/lib/Settings/register.d/*.json') as $file) {
+		foreach (glob(dirname(__DIR__, 3) . '/lib/Settings/{register.d,demo.d}/*.json', GLOB_BRACE) as $file) {
 			$fragment = json_decode((string) file_get_contents($file), true);
 			foreach (($fragment['components']['objects'] ?? []) as $object) {
 				if (($object['@self']['schema'] ?? null) === 'Timesheet') {
@@ -121,7 +121,7 @@ class TeamApprovalScopeTest extends TestCase {
 		self::assertSame('@me', $config['filter']['userId']);
 
 		$reviews = [];
-		foreach (glob(dirname(__DIR__, 3) . '/lib/Settings/register.d/*.json') as $file) {
+		foreach (glob(dirname(__DIR__, 3) . '/lib/Settings/{register.d,demo.d}/*.json', GLOB_BRACE) as $file) {
 			$fragment = json_decode((string) file_get_contents($file), true);
 			foreach (($fragment['components']['objects'] ?? []) as $object) {
 				if (($object['@self']['schema'] ?? null) === 'PerformanceReview') {

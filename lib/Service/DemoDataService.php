@@ -7,7 +7,8 @@
  * every value is conformant BY CONSTRUCTION rather than written to look
  * plausible.
  *
- * 🔴 ON DEMAND ONLY, NEVER ON INSTALL. A mock register has no Repair step: demo
+ * 🔴 ON DEMAND ONLY, NEVER ON INSTALL. Neither the mock register nor the example records of
+ * `lib/Settings/demo.d` are read by the install or upgrade path: demo
  * data is something an operator asks for from the setup wizard, and an install
  * that silently seeds example objects into a production instance is a defect,
  * not a convenience.
@@ -49,6 +50,17 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * @var string
 	 */
 	private const DESCRIPTOR = '/lib/Settings/humaniq_mock_register.json';
+
+	/**
+	 * App-relative directory of the hand-written example records.
+	 *
+	 * Fragments here are imported with the demo dataset and nowhere else. The
+	 * install and upgrade path reads `lib/Settings/register.d`, which carries
+	 * configuration only.
+	 *
+	 * @var string
+	 */
+	private const EXAMPLES_DIR = '/lib/Settings/demo.d';
 
 	/**
 	 * Configuration identity for the demo import.
@@ -144,6 +156,25 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * @throws RuntimeException When no descriptor ships, it cannot be read, or it is not a JSON object or list.
 	 */
 	private function descriptorData(): array {
+		$data     = $this->readDescriptor();
+		$examples = $this->exampleObjects();
+		if ($examples === []) {
+			return $data;
+		}
+
+		$data['components']['objects'] = array_merge(($data['components']['objects'] ?? []), $examples);
+
+		return $data;
+	}//end descriptorData()
+
+	/**
+	 * The decoded mock descriptor, without the example records.
+	 *
+	 * @return array<mixed> The dataset.
+	 *
+	 * @throws RuntimeException When no descriptor ships, it cannot be read, or it is not a JSON object or list.
+	 */
+	private function readDescriptor(): array {
 		$path = $this->descriptorPath();
 		if (is_file($path) === false) {
 			throw new RuntimeException('No demo dataset ships with this app (' . self::DESCRIPTOR . ' not found).');
@@ -160,7 +191,34 @@ class DemoDataService implements DemoDataServiceInterface {
 		}
 
 		return $data;
-	}//end descriptorData()
+	}//end readDescriptor()
+
+	/**
+	 * The example records of every `demo.d` fragment, in file-name order.
+	 *
+	 * A fragment that cannot be read or is not valid JSON is skipped: the rest of
+	 * the demo dataset is still worth importing.
+	 *
+	 * @return array<int, mixed> The objects.
+	 */
+	private function exampleObjects(): array {
+		$files = (glob($this->appManager->getAppPath(Application::APP_ID) . self::EXAMPLES_DIR . '/*.json') ?: []);
+		sort($files);
+
+		$objects = [];
+		foreach ($files as $file) {
+			$raw     = file_get_contents($file);
+			$decoded = ($raw === false) ? null : json_decode($raw, true);
+			if (is_array($decoded) === false || is_array(($decoded['components']['objects'] ?? null)) === false) {
+				$this->logger->warning('[DemoDataService] skipped unreadable example fragment ' . basename($file), ['app' => Application::APP_ID]);
+				continue;
+			}
+
+			$objects = array_merge($objects, $decoded['components']['objects']);
+		}
+
+		return $objects;
+	}//end exampleObjects()
 
 	/**
 	 * How many objects the dataset lists; zero when it lists none.

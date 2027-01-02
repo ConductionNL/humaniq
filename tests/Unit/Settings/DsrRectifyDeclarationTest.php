@@ -71,7 +71,11 @@ class DsrRectifyDeclarationTest extends TestCase {
 	}//end testTheRectifyActionSendsTheRequestedChanges()
 
 	private function fragment(): array {
-		return json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-dsr.json'), true);
+		$fragment = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-dsr.json'), true);
+		$examples = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/demo.d/hr-dsr.json'), true);
+		$fragment['components']['objects'] = $examples['components']['objects'];
+
+		return $fragment;
 	}//end fragment()
 
 }//end class

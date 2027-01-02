@@ -66,7 +66,7 @@ class VerzuimSeedAuditTest extends TestCase {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function seededCases(bool $asOfTheAuditDay): array {
-		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-seed.json'), true);
+		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/demo.d/hr-seed.json'), true);
 		$diff = (new DateTimeImmutable('today'))->diff(new DateTimeImmutable(self::AUDIT_DAY));
 		// A date keeps its distance from the clock when it moves the way the clock moved.
 		$move = ($diff->invert === 1 ? '+' : '-') . $diff->days . ' days';
