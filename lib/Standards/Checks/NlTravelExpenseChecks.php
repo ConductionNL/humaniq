@@ -212,6 +212,8 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 * fresh from the catalogue, or null when the rule or its parameters
 	 * cannot be read (vacuous-scope discipline, never a hardcoded literal).
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleCatalogue::all() is the rule corpus, loaded once per process; every check provider reads its rule parameters from it statically.
+	 *
 	 * @return float|null
 	 */
 	private static function rateEurPerKm(): float|null {
