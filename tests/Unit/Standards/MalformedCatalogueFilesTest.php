@@ -13,6 +13,7 @@ use OCA\Humaniq\Standards\CaoRegistry;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
@@ -22,6 +23,7 @@ use ReflectionProperty;
  */
 #[CoversClass(\OCA\Humaniq\Standards\RuleCatalogue::class)]
 #[CoversClass(\OCA\Humaniq\Standards\CaoRegistry::class)]
+#[UsesClass(\OCA\Humaniq\Standards\CaoFileShape::class)]
 class MalformedCatalogueFilesTest extends TestCase {
 
 	protected function setUp(): void {

@@ -158,3 +158,28 @@ An occ command SHALL be the MVP trigger.
 - **GIVEN** a configured calendar where the backend write throws for one source
 - **WHEN** the command runs
 - **THEN** that source's line shows `failed` with the error message and the command exits `1`
+
+### Requirement: An administrator picks the leave calendar in the admin settings
+
+The Humaniq admin settings (board `humaniq/HuSettings`) SHALL let an administrator choose the calendar approved leave is written to, from the calendars they can edit, and save it as `leave_calendar_principal` and `leave_calendar_uri`, the keys REQ-LC-001 reads. A calendar leave cannot be written to, or a principal without a calendar, SHALL be refused with 400 and change nothing; saving both values empty SHALL clear the choice and turn the sync off. `GET` and `PUT /api/settings/leave-calendar` SHALL be for administrators only.
+
+#### Scenario: admin picks the calendar
+@e2e exclude covered by tests/Unit/Service/LeaveCalendarChoiceTest.php::testSavingACalendarSetsTheKeysTheLeaveSyncReads (the saved keys are what CalendarSettings hands the leave sync) and tests/Unit/Controller/LeaveCalendarSettingsControllerTest.php (phpunit); the browser test needs a Nextcloud with a calendar to pick
+- **GIVEN** an administrator opens the Humaniq admin settings
+- **WHEN** they choose a calendar for leave and save
+- **THEN** `leave_calendar_principal` and `leave_calendar_uri` are set and the next approval is written there
+### Requirement: A daily job re-syncs the leave calendar
+
+A daily background job (`LeaveCalendarSyncJob`, registered in `appinfo/info.xml`) SHALL run the same sync as `occ humaniq:calendar:sync` without `--from`, so approved leave the live path missed still reaches the shared calendar. A sync that throws SHALL be logged as an error and SHALL NOT escape the job.
+
+#### Scenario: daily safety net
+@e2e exclude a background job with no screen of its own; covered by tests/Unit/BackgroundJob/LeaveCalendarSyncJobTest.php::testTheDailyRunWritesTheMissingEventLikeTheOccSync (phpunit: the job calls the same LeaveCalendarServiceInterface::sync the occ command calls, with no date bound)
+- **GIVEN** a leave calendar is configured and an approved request has no calendar event
+- **WHEN** the daily background job runs
+- **THEN** the event exists, exactly as `occ humaniq:calendar:sync` would write it
+
+#### Scenario: no calendar configured
+@e2e exclude a background job with no screen of its own; covered by tests/Unit/BackgroundJob/LeaveCalendarSyncJobTest.php::testWithoutACalendarTheJobWritesNothingAndEndsWithoutError (phpunit)
+- **GIVEN** no leave calendar is configured
+- **WHEN** the job runs
+- **THEN** it writes nothing and ends without error

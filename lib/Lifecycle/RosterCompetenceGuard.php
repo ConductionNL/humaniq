@@ -46,6 +46,7 @@ use OCA\Humaniq\Service\LeaveConflictCheckService;
 use OCA\Humaniq\Service\RosterCheckService;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Denies publishing a roster that carries an unqualified assignment, or one on approved leave.
@@ -87,6 +88,7 @@ final class RosterCompetenceGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C02
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$rosterId = trim((string)($object['id'] ?? ($object['@self']['id'] ?? '')));
 		if ($rosterId === '') {

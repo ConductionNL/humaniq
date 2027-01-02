@@ -59,10 +59,18 @@ describe('hrmq-personal-dashboard manifest', () => {
 	})
 
 	/** @spec openspec/specs/hrmq-personal-dashboard/spec.md#scenario-widgets-show-only-the-callers-rows */
-	it('reads the leave balance of the caller and the current year only', () => {
+	it('reads the leave balance of the caller across years, not only the current one', () => {
 		const filter = filterOf(byId('verlofsaldo'))
 		assert.equal(filter.userId, '@me')
-		assert.equal(filter.year, '@currentFiscalYear')
+		assert.equal(filter.year, undefined)
+	})
+
+	/** @spec openspec/specs/hrmq-personal-dashboard/spec.md#scenario-widgets-show-only-the-callers-rows */
+	it('shows remaining hours, days and the lapse date, newest year first, with calculations evaluated', () => {
+		const { content } = byId('verlofsaldo')
+		assert.deepEqual(content.columns, ['year', 'leaveType', 'remainingHours', 'remainingDays', 'expiryDate'])
+		assert.deepEqual(content.extend, ['calculations'])
+		assert.deepEqual(content.sort, { field: 'year', dir: 'desc' })
 	})
 
 	/** @spec openspec/specs/hrmq-personal-dashboard/spec.md#requirement-the-six-widgets-shall-bind-the-callers-own-data-exactly-as-specified-req-pdb-002 */

@@ -34,6 +34,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(\OCA\Humaniq\Service\CaoComponentTerms::class)]
 #[UsesClass(\OCA\Humaniq\Standards\CaoComponents::class)]
 #[UsesClass(\OCA\Humaniq\Standards\CaoRegistry::class)]
+#[UsesClass(\OCA\Humaniq\Standards\CaoFileShape::class)]
 class CaoComponentTermsTest extends TestCase {
 
 	/**

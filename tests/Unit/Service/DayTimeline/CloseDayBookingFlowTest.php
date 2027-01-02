@@ -50,6 +50,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(UserDay::class)]
 #[UsesClass(\OCA\Humaniq\Service\DayTimeline\DayTimelineService::class)]
 #[UsesClass(\OCA\Humaniq\Service\DayTimeline\DayTimelineSettings::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\CloseDayProposal::class)]
 final class CloseDayBookingFlowTest extends TestCase {
 
 	/**

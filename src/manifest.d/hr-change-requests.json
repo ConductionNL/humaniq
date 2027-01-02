@@ -9,12 +9,35 @@
 				"route": "/change-requests",
 				"title": "Change requests",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"changeKind",
 					"status",
 					"approverRole",
-					"requestedBy",
-					"decidedBy",
+					{
+						"key": "requestedBy",
+						"label": "Requested by",
+						"widget": "avatar",
+						"widgetProps": {
+							"user": true
+						}
+					},
+					{
+						"key": "decidedBy",
+						"label": "Decided by",
+						"widget": "avatar",
+						"widgetProps": {
+							"user": true
+						}
+					},
 					"decidedAt"
 				],
 				"sort": {

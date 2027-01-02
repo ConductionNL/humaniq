@@ -201,17 +201,31 @@ class AgendaAndLeaveScheduleContractTest extends TestCase {
 	}//end testTheAgendaAnswersTheWindowAndTheEntries()
 
 	/**
-	 * `GET /api/leave/schedule` refuses a request that names no org unit.
+	 * `GET /api/leave/schedule` without a unit covers the colleagues the caller may read.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
 	 */
-	public function testTheScheduleRefusesWithoutAnOrgUnit(): void {
+	public function testTheScheduleWithoutAnOrgUnitCoversTheCallersColleagues(): void {
 		$response = $this->leaveController()->schedule(orgUnitId: '', from: '2026-09-01', to: '2026-09-07');
 
-		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-	}//end testTheScheduleRefusesWithoutAnOrgUnit()
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame('', $response->getData()['orgUnitId']);
+	}//end testTheScheduleWithoutAnOrgUnitCoversTheCallersColleagues()
+
+	/**
+	 * `GET /api/leave/schedule` without a unit refuses a caller who has no colleagues to read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	public function testTheScheduleWithoutAnOrgUnitRefusesACallerWithNoColleagues(): void {
+		$response = $this->leaveController(scope: null)->schedule(orgUnitId: '', from: '2026-09-01', to: '2026-09-07');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}//end testTheScheduleWithoutAnOrgUnitRefusesACallerWithNoColleagues()
 
 	/**
 	 * `GET /api/leave/schedule` refuses an unusable window with the window sentence.
@@ -334,7 +348,7 @@ class AgendaAndLeaveScheduleContractTest extends TestCase {
 			['employeeId' => 'employee-4'],
 		];
 		$gateway = $this->createMock(HoursRegisterGateway::class);
-		$gateway->method('loadAll')->with('LeaveRequest')->willReturn($requests);
+		$gateway->method('loadAll')->willReturnCallback(static fn (string $schema): array => ($schema === 'LeaveRequest') ? $requests : []);
 
 		$rbac = $this->createMock(RbacObjectReader::class);
 		$rbac->expects($this->exactly(2))
@@ -350,17 +364,67 @@ class AgendaAndLeaveScheduleContractTest extends TestCase {
 		$access = $this->createMock(AgendaReadAccess::class);
 		$access->method('employeeScope')->willReturn(['ids' => ['employee-1'], 'all' => true, 'full' => []]);
 
-		$controller = new LeaveScheduleController(
+		$controller = $this->controllerOver(schedule: $schedule, access: $access, gateway: $gateway, rbac: $rbac);
+
+		$response = $controller->schedule(orgUnitId: 'unit-1', from: '2026-09-01', to: '2026-09-07');
+
+		$this->assertSame([['requestId' => 'lr-visible', 'employeeName' => '']], $response->getData()['entries']);
+	}//end testTheScheduleRedactsTheRequestsTheCallerMayNotSee()
+
+	/**
+	 * A colleague's name reaches the schedule entry, and a missing name is empty rather than absent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	public function testTheScheduleEntriesCarryTheNameOfTheEmployeeWhoIsAway(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->method('loadAll')->willReturnCallback(
+			static fn (string $schema): array => ($schema === 'Employee')
+				? [['id' => 'employee-1', 'firstName' => 'Anna', 'lastName' => 'de Vries'], ['id' => 'employee-2']]
+				: []
+		);
+
+		$schedule = $this->createMock(DepartmentLeaveScheduleService::class);
+		$schedule->method('compose')->willReturn(
+			[
+				['requestId' => 'lr-1', 'employeeId' => 'employee-1'],
+				['requestId' => 'lr-2', 'employeeId' => 'employee-2'],
+				['requestId' => 'lr-3', 'employeeId' => 'employee-9'],
+			]
+		);
+
+		$access = $this->createMock(AgendaReadAccess::class);
+		$access->method('employeeScope')->willReturn(['ids' => ['employee-1'], 'all' => true, 'full' => []]);
+
+		$controller = $this->controllerOver(schedule: $schedule, access: $access, gateway: $gateway);
+
+		$entries = $controller->schedule(orgUnitId: 'unit-1', from: '2026-09-01', to: '2026-09-07')->getData()['entries'];
+
+		$this->assertSame('Anna de Vries', $entries[0]['employeeName']);
+		$this->assertSame('', $entries[1]['employeeName']);
+		$this->assertSame('', $entries[2]['employeeName']);
+	}//end testTheScheduleEntriesCarryTheNameOfTheEmployeeWhoIsAway()
+	/**
+	 * A schedule controller over the given collaborators, with mocks for the rest.
+	 *
+	 * @param object      $schedule The schedule service mock.
+	 * @param object      $access   The read-access mock.
+	 * @param object      $gateway  The gateway mock.
+	 * @param object|null $rbac     The RBAC reader mock, or a fresh one.
+	 *
+	 * @return LeaveScheduleController
+	 */
+	private function controllerOver(object $schedule, object $access, object $gateway, ?object $rbac = null): LeaveScheduleController {
+		return new LeaveScheduleController(
 			$this->createMock(IRequest::class),
 			$gateway,
 			$schedule,
 			$this->createMock(LeaveCoverageWarning::class),
-			$rbac,
+			($rbac ?? $this->createMock(RbacObjectReader::class)),
 			$access
 		);
+	}//end controllerOver()
 
-		$response = $controller->schedule(orgUnitId: 'unit-1', from: '2026-09-01', to: '2026-09-07');
-
-		$this->assertSame([['requestId' => 'lr-visible']], $response->getData()['entries']);
-	}//end testTheScheduleRedactsTheRequestsTheCallerMayNotSee()
 }//end class

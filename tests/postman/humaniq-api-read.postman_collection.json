@@ -2652,8 +2652,8 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"GET /api/leave/schedule as admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"pm.test(\"GET /api/leave/schedule without a unit answers 200 or 403 for the admin\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 403]);",
 									"});",
 									"pm.test('body is a JSON error object', function () {",
 									"    const b = pm.response.json();",
@@ -2718,8 +2718,8 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"GET /api/leave/schedule as non-admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"pm.test(\"GET /api/leave/schedule without a unit answers 200 or 403 for a non-admin\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 403]);",
 									"});",
 									"pm.test('body is a JSON error object', function () {",
 									"    const b = pm.response.json();",

@@ -29,6 +29,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * A Dutch wage tax filing is made ready only with a validated message and no blocking finding.
@@ -51,6 +52,7 @@ class LoonaangifteMessageGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-002
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		if ($this->isDutchReturn($object) === false) {
 			return GuardResult::allow();

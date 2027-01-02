@@ -26,17 +26,15 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
-use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\HoursRegisterOrgLookups;
 use OCA\Humaniq\Service\ManagerChainWalk;
 use OCA\Humaniq\Service\OrgLookupInterface;
 use OCA\Humaniq\Service\OrgResolutionService;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-// PHPUnit covers a trait through the class that uses it, not on its own.
-#[CoversClass(HoursRegisterGateway::class)]
+#[CoversTrait(HoursRegisterOrgLookups::class)]
 #[UsesClass(OrgResolutionService::class)]
 #[UsesClass(ManagerChainWalk::class)]
 class HoursRegisterOrgLookupsTest extends TestCase {

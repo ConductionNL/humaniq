@@ -48,6 +48,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Denies the CompAdjustment `effectuate` transition unless `effectiveDate` is
@@ -77,6 +78,7 @@ final class CompEffectiveDateGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-005
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$effectiveDate = trim((string)($object['effectiveDate'] ?? ''));
 		if ($effectiveDate === '') {
