@@ -250,22 +250,60 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 * @return array<string, mixed> Stamps to merge, and `decision` (`step`, `decision`) when a decision was made.
 	 */
 	private function stampEdge(array $incoming, array $stored): array {
-		$from = strtolower(trim((string)($stored['status'] ?? '')));
-		$to   = strtolower(trim((string)($incoming['status'] ?? '')));
-		if ($from === $to) {
+		$to = $this->statusOf(request: $incoming);
+		if ($this->statusOf(request: $stored) === $to) {
 			return [];
 		}
 
-		return match ($to) {
-			'submitted' => ['submittedAt' => $this->now(), 'approvedBy' => null, 'approvedAt' => null],
-			'manager-approved' => [
-				'decision' => ['step' => 'manager', 'decision' => 'approved'],
-				'coverageWarningAccepted' => $this->acceptedWarning(request: array_merge($stored, $incoming)),
-			],
+		if ($to === 'submitted') {
+			return ['submittedAt' => $this->now(), 'approvedBy' => null, 'approvedAt' => null];
+		}
+
+		return $this->decisionEdge(incoming: $incoming, stored: $stored);
+	}//end stampEdge()
+
+	/**
+	 * The stamps of a status change that records a decision: an approval, a verdict or a withdrawal.
+	 *
+	 * @param array<string, mixed> $incoming The incoming payload.
+	 * @param array<string, mixed> $stored   The stored request.
+	 *
+	 * @return array<string, mixed> Stamps to merge, and `decision` when a decision was made.
+	 */
+	private function decisionEdge(array $incoming, array $stored): array {
+		return match ($this->statusOf(request: $incoming)) {
+			'manager-approved' => $this->managerApproval(incoming: $incoming, stored: $stored),
 			'approved', 'rejected' => $this->verdict(incoming: $incoming, stored: $stored),
+			'withdrawn' => ['decision' => ['step' => 'employee', 'decision' => 'withdrawn']],
 			default => [],
 		};
-	}//end stampEdge()
+	}//end decisionEdge()
+
+	/**
+	 * The lowercase, trimmed status of a leave request payload.
+	 *
+	 * @param array<string, mixed> $request The request as incoming or stored.
+	 *
+	 * @return string
+	 */
+	private function statusOf(array $request): string {
+		return strtolower(trim((string)($request['status'] ?? '')));
+	}//end statusOf()
+
+	/**
+	 * The stamps of the manager's approval of a request that still needs HR.
+	 *
+	 * @param array<string, mixed> $incoming The incoming payload.
+	 * @param array<string, mixed> $stored   The stored request.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function managerApproval(array $incoming, array $stored): array {
+		return [
+			'decision' => ['step' => 'manager', 'decision' => 'approved'],
+			'coverageWarningAccepted' => $this->acceptedWarning(request: array_merge($stored, $incoming)),
+		];
+	}//end managerApproval()
 
 	/**
 	 * The stamps of a final approval or rejection, by the manager or, after the manager, by HR.
@@ -331,7 +369,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 */
 	private function decisionEntry(array $decision, array $incoming): array {
 		$remark = self::nullableTrim(value: ($incoming['decisionRemark'] ?? ($incoming['rejectionReason'] ?? null)));
-		if ($decision['decision'] === 'approved') {
+		if (in_array($decision['decision'], ['approved', 'withdrawn'], true) === true) {
 			$remark = self::nullableTrim(value: ($incoming['decisionRemark'] ?? null));
 		}
 

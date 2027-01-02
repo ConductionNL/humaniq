@@ -294,6 +294,17 @@
 							],
 							"to": "rejected",
 							"label": "Reject"
+						},
+						{
+							"action": "withdraw",
+							"from": [
+								"draft",
+								"submitted",
+								"manager-approved",
+								"approved"
+							],
+							"to": "withdrawn",
+							"label": "Withdraw"
 						}
 					]
 				}

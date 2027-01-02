@@ -615,6 +615,25 @@ class LeaveBalanceProjectionServiceTest extends TestCase {
 	}//end testOnlyTheBalancesOwnApprovedRequestsCount()
 
 	/**
+	 * Withdrawing approved leave gives its hours back: the same request counts
+	 * while approved and contributes nothing once its status is withdrawn.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#scenario-withdraw-approved-future-leave
+	 */
+	public function testWithdrawnApprovedLeaveReturnsItsHours(): void {
+		$request = ['id' => 'r-1', 'employeeId' => 'emp-1', 'leaveType' => 'holiday', 'hours' => 16, 'startDate' => '2026-03-02', 'endDate' => '2026-03-03'];
+
+		$approved = LeaveHoursCalculator::usedHoursFor([['status' => 'approved'] + $request], $this->balance());
+		$withdrawn = LeaveHoursCalculator::usedHoursFor([['status' => 'withdrawn'] + $request], $this->balance());
+
+		$this->assertSame(16.0, $approved['usedHours']);
+		$this->assertSame(['usedHours' => 0.0, 'underivable' => []], $withdrawn);
+
+	}//end testWithdrawnApprovedLeaveReturnsItsHours()
+
+	/**
 	 * A request without a start date never counts; one without an end date counts in its start year only.
 	 *
 	 * @return void
