@@ -43,7 +43,7 @@ class AbsenceSeedMilestonesTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function seed(string $slug): array {
-		foreach (glob(dirname(__DIR__, 3) . '/lib/Settings/register.d/*.json') ?: [] as $file) {
+		foreach (glob(dirname(__DIR__, 3) . '/lib/Settings/{register.d,demo.d}/*.json', GLOB_BRACE) ?: [] as $file) {
 			$fragment = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
 			foreach (($fragment['components']['objects'] ?? []) as $object) {
 				if (($object['@self']['slug'] ?? null) === $slug) {

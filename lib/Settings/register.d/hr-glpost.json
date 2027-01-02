@@ -130,28 +130,6 @@
                 }
             }
         },
-        "objects": [
-            {
-                "@self": {
-                    "register": "humaniq",
-                    "schema": "PayrollGLPost",
-                    "slug": "glpost-2026-01-adm-001"
-                },
-                "payrollRunId": "@ref:payroll-run-2026-01-adm-001",
-                "period": "2026-01",
-                "status": "posted",
-                "journalNumber": "HRMQ-LOON-2026-01-ADM-001",
-                "journalEntryId": "je-hrmq-loon-2026-01-placeholder",
-                "postedAt": "2026-02-05T09:00:00Z",
-                "errorMessage": null,
-                "lines": [
-                    { "accountNumber": "4001", "side": "debit", "amount": 3800.00, "description": "Loonkosten bruto" },
-                    { "accountNumber": "4002", "side": "debit", "amount": 649.80, "description": "Werkgeverslasten sociale premies" },
-                    { "accountNumber": "1701", "side": "credit", "amount": 1102.00, "description": "Loonheffing-schuld" },
-                    { "accountNumber": "1702", "side": "credit", "amount": 3347.80, "description": "Netto-loonschuld" }
-                ],
-                "administrationId": "ADM-001"
-            }
-        ]
+        "objects": []
     }
 }

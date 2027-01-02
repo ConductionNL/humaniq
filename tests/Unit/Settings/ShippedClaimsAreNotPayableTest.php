@@ -54,6 +54,10 @@ class ShippedClaimsAreNotPayableTest extends TestCase {
 			'humaniq_mock_register.json' => json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/humaniq_mock_register.json'), true),
 		];
 
+		foreach ((glob(__DIR__ . '/../../../lib/Settings/demo.d/*.json') ?: []) as $file) {
+			$sources['demo.d/' . basename($file)] = json_decode((string)file_get_contents($file), true);
+		}
+
 		$claims = [];
 		foreach ($sources as $source => $data) {
 			foreach (($data['components']['objects'] ?? []) as $index => $object) {
@@ -73,8 +77,8 @@ class ShippedClaimsAreNotPayableTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryFragmentIsRead(): void {
-		self::assertArrayHasKey('register#expense-devries-lunch-receipt', self::shippedClaims());
-		self::assertArrayHasKey('register#expense-devries-train', self::shippedClaims());
+		self::assertArrayHasKey('demo.d/hr-expense.json#expense-devries-lunch-receipt', self::shippedClaims());
+		self::assertArrayHasKey('demo.d/hr-seed.json#expense-devries-train', self::shippedClaims());
 	}//end testEveryFragmentIsRead()
 
 	/**

@@ -61,7 +61,7 @@ class AttendanceAndAtsSeedAuditTest extends TestCase {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function seeded(string $schema): array {
-		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-seed.json'), true);
+		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/demo.d/hr-seed.json'), true);
 		$rows = [];
 		foreach ($seed['components']['objects'] as $object) {
 			if (($object['@self']['schema'] ?? '') === $schema) {

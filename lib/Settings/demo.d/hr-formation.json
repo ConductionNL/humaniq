@@ -1,0 +1,47 @@
+{
+    "x-humaniq-fragment": "hr-formation-demo",
+    "x-notes": "Example records for the demo dataset. They are imported only when an administrator asks for demo data (DemoDataService), never on install or upgrade; a person or organisation record in lib/Settings/register.d fails the seed-free-install test.",
+    "components": {
+        "objects": [
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "Formatieplaats",
+                        "slug": "formatieplaats-backoffice-medewerker"
+                    },
+                    "orgUnitId": "@ref:orgunit-backoffice",
+                    "title": "Medewerker backoffice",
+                    "budgetedFte": 2.0,
+                    "validFrom": "2026-01-01",
+                    "status": "actief",
+                    "administrationId": "ADM-001"
+                },
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "Formatieplaats",
+                        "slug": "formatieplaats-backoffice-teamleider"
+                    },
+                    "orgUnitId": "@ref:orgunit-backoffice",
+                    "title": "Teamleider backoffice",
+                    "budgetedFte": 1.0,
+                    "validFrom": "2026-01-01",
+                    "status": "actief",
+                    "administrationId": "ADM-001"
+                },
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "Formatieplaats",
+                        "slug": "formatieplaats-consultancy-consultant"
+                    },
+                    "orgUnitId": "@ref:orgunit-consultancy",
+                    "title": "Consultant",
+                    "budgetedFte": 3.0,
+                    "validFrom": "2026-01-01",
+                    "status": "actief",
+                    "administrationId": "ADM-001"
+                }
+            ]
+    }
+}

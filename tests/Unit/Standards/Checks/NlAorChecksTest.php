@@ -19,7 +19,7 @@
  * The suite drives the raw predicates, then the REAL `RuleEngine::evaluate()`
  * (catalogue + auto-discovered CheckProviders) proving both rules are genuinely
  * reachable and carry severity `mandatory`, and finally loads the actual
- * `lib/Settings/register.d/hr-seed.json` and asserts neither rule fires for any
+ * `lib/Settings/demo.d/hr-seed.json` and asserts neither rule fires for any
  * pre-existing `publicSectorRegime: null` Employee (REQ-AOR-004): the two rules
  * are provably vacuous for the entire pre-existing seed population.
  *
@@ -312,7 +312,7 @@ class NlAorChecksTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryPrivateSectorSeedEmployeeStaysSilent(): void {
-		$seedPath = __DIR__ . '/../../../../lib/Settings/register.d/hr-seed.json';
+		$seedPath = __DIR__ . '/../../../../lib/Settings/demo.d/hr-seed.json';
 		$decoded = json_decode((string)file_get_contents($seedPath), true);
 		$objects = ($decoded['components']['objects'] ?? []);
 
@@ -348,7 +348,7 @@ class NlAorChecksTest extends TestCase {
 	 * @return void
 	 */
 	public function testNewAmbtenaarSeedsReproduceExactlyOneEedViolation(): void {
-		$seedPath = __DIR__ . '/../../../../lib/Settings/register.d/hr-seed.json';
+		$seedPath = __DIR__ . '/../../../../lib/Settings/demo.d/hr-seed.json';
 		$decoded = json_decode((string)file_get_contents($seedPath), true);
 		$objects = ($decoded['components']['objects'] ?? []);
 

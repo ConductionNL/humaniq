@@ -1,0 +1,45 @@
+{
+    "x-humaniq-fragment": "hr-expense-demo",
+    "x-notes": "Example records for the demo dataset. They are imported only when an administrator asks for demo data (DemoDataService), never on install or upgrade; a person or organisation record in lib/Settings/register.d fails the seed-free-install test.",
+    "components": {
+        "objects": [
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "Expense",
+                        "slug": "expense-devries-lunch-receipt"
+                    },
+                    "employeeId": "@ref:employee-devries",
+                    "title": "Werklunch klantbezoek Rotterdam",
+                    "description": "Lunch met klant, kassabon bijgevoegd voor automatische receipt-extractie (receipt-ocr voorbeeld).",
+                    "amount": 32.75,
+                    "currency": "EUR",
+                    "category": "meals",
+                    "expenseDate": "2026-06-12",
+                    "receiptFile": "receipt-devries-lunch-placeholder.pdf",
+                    "vendor": "Grand Café De Kroon",
+                    "vatAmount": 5.68,
+                    "status": "draft",
+                    "administrationId": "ADM-001"
+                },
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "ReceiptExtraction",
+                        "slug": "receiptextraction-devries-lunch"
+                    },
+                    "expenseId": "@ref:expense-devries-lunch-receipt",
+                    "status": "extracted",
+                    "overallConfidence": 0.92,
+                    "extractedAmount": 32.75,
+                    "extractedDate": "2026-06-11",
+                    "extractedVendor": "Grand Café De Kroon",
+                    "extractedVatAmount": 6.02,
+                    "appliedFields": "amount,vendor",
+                    "requestedBy": "admin",
+                    "errorMessage": null,
+                    "extractedAt": "2026-06-12T08:15:00Z"
+                }
+            ]
+    }
+}

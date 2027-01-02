@@ -451,7 +451,7 @@ BAKKER_REASON="$(python3 - "$APP_DIR" <<'PY'
 import json
 import sys
 
-path = f'{sys.argv[1]}/lib/Settings/register.d/hr-seed.json'
+path = f'{sys.argv[1]}/lib/Settings/demo.d/hr-seed.json'
 with open(path, encoding='utf-8') as fh:
     doc = json.load(fh)
 for obj in doc['components']['objects']:

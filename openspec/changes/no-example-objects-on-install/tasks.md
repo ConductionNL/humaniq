@@ -1,0 +1,5 @@
+- [x] Split `components.objects` in `lib/Settings/register.d/*.json` into configuration (stays) and examples (moves to `lib/Settings/demo.d`)
+- [x] Move the examples into the demo dataset that `DemoDataService` imports on request
+- [x] Make sure an upgrade does not create the moved objects again on an existing install
+- [x] Add a test that refuses person and organisation objects in `register.d`
+- [x] Update the comment in `DemoDataService` and the docs that say an install seeds nothing

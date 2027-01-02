@@ -51,7 +51,7 @@ class HandEnteredPayrollRunSeedTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSeededRunsAreUntouchedByTheEngineContract(): void {
-		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-seed.json'), true);
+		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/demo.d/hr-seed.json'), true);
 		$runs = array_filter($seed['components']['objects'], static fn (array $o): bool => ($o['@self']['schema'] ?? '') === 'PayrollRun');
 		$this->assertNotEmpty($runs);
 

@@ -409,27 +409,6 @@
                 }
             }
         },
-        "objects": [
-            {
-                "@self": {
-                    "register": "humaniq",
-                    "schema": "HoursStatement",
-                    "slug": "hours-statement-2026-q1-rd-001"
-                },
-                "projectId": "rd-project-001",
-                "quarter": "2026-Q1",
-                "administrationId": "ADM-001",
-                "hours": 312.5,
-                "projectedAmount": 4062.5,
-                "rvoAmount": 3900.0,
-                "status": "approved",
-                "notificationDocument": null,
-                "notificationRequested": false,
-                "notificationStatus": "sent",
-                "rvoReference": "RVO-WBSO-2026-0001",
-                "notificationSentAt": "2026-04-20T09:00:00Z",
-                "errorMessage": null
-            }
-        ]
+        "objects": []
     }
 }

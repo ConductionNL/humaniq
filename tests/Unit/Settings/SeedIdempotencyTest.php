@@ -58,7 +58,7 @@ class SeedIdempotencyTest extends TestCase {
 	private function registerFiles(): array {
 		$root = dirname(__DIR__, 3);
 		$files = ['lib/Settings/humaniq_register.json', 'lib/Settings/humaniq_mock_register.json'];
-		foreach (glob($root . '/lib/Settings/register.d/*.json') ?: [] as $fragment) {
+		foreach (glob($root . '/lib/Settings/{register.d,demo.d}/*.json', GLOB_BRACE) ?: [] as $fragment) {
 			$files[] = substr($fragment, strlen($root) + 1);
 		}
 

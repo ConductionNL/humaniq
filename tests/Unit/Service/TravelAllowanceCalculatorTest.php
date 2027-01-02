@@ -99,7 +99,7 @@ class TravelAllowanceCalculatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSeedCarriesTheCalculatedFigures(): void {
-		$seed = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/register.d/hr-seed.json'), true);
+		$seed = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/demo.d/hr-seed.json'), true);
 		$bySlug = [];
 		foreach ($seed['components']['objects'] as $object) {
 			$bySlug[$object['@self']['slug']] = $object;

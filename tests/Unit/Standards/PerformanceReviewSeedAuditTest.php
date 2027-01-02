@@ -99,7 +99,7 @@ final class PerformanceReviewSeedAuditTest extends TestCase {
 	 * @return void
 	 */
 	public function testEachSeededReviewCarriesExactlyTheIntendedViolations(): void {
-		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-seed.json'), true);
+		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/demo.d/hr-seed.json'), true);
 		$byReview = [];
 		foreach ($seed['components']['objects'] as $object) {
 			if (($object['@self']['schema'] ?? '') !== 'PerformanceReview') {
