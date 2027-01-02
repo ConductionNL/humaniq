@@ -9,7 +9,16 @@
 				"route": "/secondments",
 				"title": "Secondments",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"receivingOrganisation",
 					"startDate",
 					"endDate",
@@ -82,7 +91,16 @@
 				"route": "/side-activities",
 				"title": "Side activities",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"description",
 					"organisation",
 					"paid",
