@@ -88,11 +88,8 @@ class DepartmentLeaveScheduleService implements DepartmentLeaveScheduleServiceIn
 	): array {
 		$members = array_flip(array_values($memberEmployeeIds));
 		$window  = [$from->format('Y-m-d'), $to->format('Y-m-d')];
-		$standing = array_filter(
-			$requests,
-			static fn (array $request): bool => self::isMemberRequest(request: $request, members: $members) === true
-				&& self::isScheduledIn(request: $request, window: $window) === true
-		);
+		$reader  = ['members' => $members, 'window' => $window, 'visible' => $visibleRequestIds];
+		$standing = array_filter($requests, static fn (array $request): bool => self::isOnSchedule(request: $request, reader: $reader) === true);
 
 		return self::inStartOrder(entries: $this->entriesOf(requests: array_values($standing), visibleRequestIds: $visibleRequestIds));
 	}//end compose()
@@ -149,6 +146,50 @@ class DepartmentLeaveScheduleService implements DepartmentLeaveScheduleServiceIn
 
 		return $employeeId !== '' && isset($members[$employeeId]) === true;
 	}//end isMemberRequest()
+
+	/**
+	 * Whether a request is a member's, stands in the window and is shown to the reader.
+	 *
+	 * @param array<string, mixed> $request One LeaveRequest.
+	 * @param array<string, mixed> $reader  The `members` flipped to keys, the `window` as two dates and the `visible` request ids or null.
+	 *
+	 * @return boolean
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	private static function isOnSchedule(array $request, array $reader): bool {
+		return self::isMemberRequest(request: $request, members: $reader['members']) === true
+			&& self::isScheduledIn(request: $request, window: $reader['window']) === true
+			&& self::isShownTo(request: $request, visibleRequestIds: $reader['visible']) === true;
+	}//end isOnSchedule()
+
+	/**
+	 * Whether the reader is shown this request at all.
+	 *
+	 * A colleague's request that is still only submitted is not shown to a reader
+	 * who may not see it in full: it is not a plan yet, and redacting it would
+	 * still tell them the person has asked for leave. Approved leave stays as
+	 * unavailability.
+	 *
+	 * @param array<string, mixed> $request One LeaveRequest.
+	 * @param array<int, string>|null $visibleRequestIds Ids the reader may see in full, or null for all.
+	 *
+	 * @return boolean Whether the request takes a place on the reader's schedule.
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	private static function isShownTo(array $request, ?array $visibleRequestIds): bool {
+		if ($visibleRequestIds === null) {
+			return true;
+		}
+
+		$id = trim((string)($request['id'] ?? ''));
+		if (in_array($id, $visibleRequestIds, true) === true) {
+			return true;
+		}
+
+		return trim((string)($request['status'] ?? '')) === 'approved';
+	}//end isShownTo()
 
 	/**
 	 * Whether a request stands on a schedule and overlaps the window.

@@ -199,18 +199,21 @@
 							"schema": "LeaveBalance",
 							"filter": {
 								"userId": "@me",
-								"year": "@currentFiscalYear",
 								"administrationId": "@workspace.activeAdministrationId?"
 							},
+							"extend": [
+								"calculations"
+							],
 							"sort": {
-								"field": "leaveType",
-								"dir": "asc"
+								"field": "year",
+								"dir": "desc"
 							},
 							"columns": [
+								"year",
 								"leaveType",
-								"entitledHours",
-								"bovenwettelijkHours",
-								"usedHours"
+								"remainingHours",
+								"remainingDays",
+								"expiryDate"
 							],
 							"emptyText": "No leave balance yet",
 							"allowCreate": false
@@ -241,6 +244,34 @@
 							"viewAllRoute": "MijnLoonstroken",
 							"emptyText": "No payslips yet",
 							"allowCreate": false
+						}
+					},
+					{
+						"id": "who-is-away",
+						"type": "object-table",
+						"title": "Who is away",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/humaniq/api/leave/schedule",
+								"responsePath": "entries"
+							},
+							"columns": [
+								{
+									"key": "employeeName",
+									"label": "Colleague",
+									"cellClass": "cn-cell--strong"
+								},
+								{
+									"key": "startDate",
+									"label": "From"
+								},
+								{
+									"key": "endDate",
+									"label": "Until"
+								}
+							],
+							"viewAllRoute": "WhoIsAway",
+							"emptyText": "Nobody in your unit is on leave in the coming weeks"
 						}
 					}
 				],
@@ -330,6 +361,14 @@
 						"widgetId": "loonstroken",
 						"gridX": 0,
 						"gridY": 13,
+						"gridWidth": 12,
+						"gridHeight": 4
+					},
+					{
+						"id": 12,
+						"widgetId": "who-is-away",
+						"gridX": 0,
+						"gridY": 19,
 						"gridWidth": 12,
 						"gridHeight": 4
 					}

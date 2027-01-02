@@ -64,7 +64,7 @@ final class CloseDayRow {
 			'object'          => $this->object,
 			'title'           => ($first->title ?? $this->object),
 			'app'             => ($first->app ?? ''),
-			'blocks'          => array_map(static fn (TimelineBlock $block): array => ['start' => $block->start, 'end' => $block->end], $this->blocks),
+			'blocks'          => array_map(static fn (TimelineBlock $block): array => $block->toRowArray(), $this->blocks),
 			'proposedMinutes' => max(0, $this->minutes - $this->booked),
 			'bookedMinutes'   => $this->booked,
 		];

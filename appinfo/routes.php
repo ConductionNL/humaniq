@@ -32,6 +32,9 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'preferences#setPreference', 'url' => '/api/preferences/{key}', 'verb' => 'PUT'],
         ['name' => 'signInSettings#show', 'url' => '/api/settings/sign-in', 'verb' => 'GET'],
         ['name' => 'signInSettings#update', 'url' => '/api/settings/sign-in', 'verb' => 'PUT'],
+        // leave-calendar-nc: the admin settings pick the calendar approved leave is written to (admin only).
+        ['name' => 'leaveCalendarSettings#show', 'url' => '/api/settings/leave-calendar', 'verb' => 'GET'],
+        ['name' => 'leaveCalendarSettings#update', 'url' => '/api/settings/leave-calendar', 'verb' => 'PUT'],
         ['name' => 'page#index',    'url' => '/',             'verb' => 'GET'],
         // ADR-024 §4 — manifest endpoint (bundled blob).
         ['name' => 'page#manifest', 'url' => '/api/manifest', 'verb' => 'GET'],

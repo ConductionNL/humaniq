@@ -77,6 +77,22 @@ class LeaveApprovalStepGuardTest extends TestCase {
 		$this->assertTrue($guard->check(self::request('holiday', hours: 40.0), 'approve', 'manager1')->isAllowed());
 	}
 
+	/**
+	 * A member of the team's approver group approves a request without a manager, and the employee who is
+	 * also in that group still cannot approve their own (scenarios: group member approves, no self-approval).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/leave-approver-group-per-team/specs/leave-approval-steps/spec.md#requirement-a-team-shall-name-the-group-whose-members-approve-its-leave-requests-req-las-010
+	 */
+	public function testATeamGroupMemberApprovesButNotTheirOwnRequest(): void {
+		$guard   = $this->guard();
+		$request = self::request('special') + ['approverUserIds' => ['mia', 'anna']];
+
+		$this->assertTrue($guard->check($request, 'approve', 'mia')->isAllowed());
+		$this->assertFalse($guard->check($request, 'approve', 'anna')->isAllowed());
+	}
+
 	public function testATypeWithoutAnHrStepRefusesTheManagerStep(): void {
 		$guard = $this->guard();
 

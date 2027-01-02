@@ -1,0 +1,57 @@
+{
+	"pages": [
+		{
+			"id": "WhoIsAway",
+			"route": "/who-is-away",
+			"type": "dashboard",
+			"title": "Who is away",
+			"config": {
+				"description": "Who in your unit is on leave in the coming weeks.",
+				"_note": "leave-schedule-for-colleagues REQ-LVM-S04/S05. Reads GET /api/leave/schedule without a unit: the schedule of the colleagues the caller may read the agenda of (the own unit for an employee, everybody for HR). A colleague shows as a name and dates; the leave type and the status only reach a reader who may see the request in full, and a colleague's request that is still only submitted is left out. Additive: the LeaveSchedule page over LeaveRequest keeps the approval actions.",
+				"widgets": [
+					{
+						"id": "who-is-away",
+						"type": "object-table",
+						"title": "Who is away",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/humaniq/api/leave/schedule",
+								"responsePath": "entries"
+							},
+							"columns": [
+								{
+									"key": "employeeName",
+									"label": "Colleague",
+									"cellClass": "cn-cell--strong"
+								},
+								{
+									"key": "startDate",
+									"label": "From"
+								},
+								{
+									"key": "endDate",
+									"label": "Until"
+								},
+								{
+									"key": "leaveType",
+									"label": "Leave type"
+								}
+							],
+							"emptyText": "Nobody in your unit is on leave in the coming weeks"
+						}
+					}
+				],
+				"layout": [
+					{
+						"id": 1,
+						"widgetId": "who-is-away",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 5
+					}
+				]
+			}
+		}
+	]
+}
