@@ -28,6 +28,7 @@ export const LEGACY_MIJN_ROUTES = {
  * Router redirect routes for every legacy Mijn route; the query string and hash
  * travel along, so a link such as `/mijn/uren?timer=start` keeps working.
  *
+ * @spec openspec/specs/mijn-hr-self-service/spec.md
  * @return {Array<{path: string, redirect: (to: object) => object}>} The redirect routes.
  */
 export function legacyMijnRedirects() {
