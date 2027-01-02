@@ -195,6 +195,7 @@ frozen; WKR is an administration/reporting surface inside Loonadministratie). `n
 MUST pass.
 
 #### Scenario: WKR pages appear under Loonadministratie
+@e2e tests/e2e/wkr-pages.spec.ts
 - **GIVEN** the manifest after this change
 - **WHEN** the menu is rendered
 - **THEN** `WkrDeclarations` and `WkrAssessments` appear as pages under the existing `PayrollGroup`

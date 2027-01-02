@@ -67,6 +67,7 @@ A new `hr-pension` fragment SHALL define the `PensionFiling` schema.
 @e2e exclude covered by tests/Unit/Settings/PensionFilingDeclarationTest.php::testThereIsNoJumpFromConceptToVerzonden (phpunit): a declaration or lifecycle guard asserted without a browser
 
 #### Scenario: Sent filing reopened only via corrigeren
+@e2e tests/e2e/spec-coverage/pension-filing-walk.spec.ts
 - **GIVEN** a filing in status `verzonden`
 - **WHEN** `corrigeren` is executed
 - **THEN** status returns to `concept`; **AND** `heropenen` from `verzonden` is not a declared edge

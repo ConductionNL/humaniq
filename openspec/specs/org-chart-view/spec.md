@@ -15,6 +15,7 @@ a unit SHALL open its `OrgUnitDetail`.
 Rows: `ppl-org-chart` (humaniq matrix).
 
 #### Scenario: An employee finds where a team sits
+@e2e tests/e2e/org-chart-view.spec.ts
 - **GIVEN** a municipality with directorates, departments and teams
 - **WHEN** an employee opens `Organogram`
 - **THEN** they see the directorates with their managers and headcounts, can expand down to
@@ -22,6 +23,7 @@ Rows: `ppl-org-chart` (humaniq matrix).
 
 
 #### Scenario: The chart on a past date
+@e2e tests/e2e/org-chart-view.spec.ts
 - **GIVEN** an employee who moved from one team to another last month
 - **WHEN** an HR adviser reads the chart with people for a date two months ago
 - **THEN** the employee is shown in the old team

@@ -66,6 +66,7 @@ a unit test that calls backend logic directly.
 
 #### Scenario: The Timesheets index page renders via Playwright
 
+@e2e tests/e2e/spec-coverage/menu-entry-pages.spec.ts
 - GIVEN a running humaniq instance
 - WHEN a Playwright test navigates to `/apps/humaniq/timesheets` (directly, and via the
   `TimesheetsGroup` app-nav entry)

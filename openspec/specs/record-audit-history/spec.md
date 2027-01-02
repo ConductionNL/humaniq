@@ -16,6 +16,7 @@ SHALL NOT be recorded as reads.
 Rows: `cmp-audit-trail` (humaniq matrix).
 
 #### Scenario: Opening an employee leaves a read entry
+@e2e tests/e2e/spec-coverage/record-audit-history.spec.ts
 - **GIVEN** an instance with audit trails on
 - **WHEN** an HR adviser opens the page of employee Noor Bakker
 - **THEN** the audit trail of that record has a `read` entry naming the adviser and the time
@@ -38,6 +39,7 @@ top of OpenRegister's.
 Rows: `cmp-audit-trail` (humaniq matrix). Board: `humaniq/HuEmployee`.
 
 #### Scenario: A changed IBAN shows in the history
+@e2e tests/e2e/spec-coverage/record-audit-history.spec.ts
 - **GIVEN** an HR adviser changed the IBAN of employee Johan Mulder
 - **WHEN** another HR adviser opens his page and the history tab
 - **THEN** the history shows the change with who made it and when
@@ -60,11 +62,13 @@ OpenRegister filtered to the humaniq register, and SHALL offer a download of tha
 Rows: `cmp-audit-trail` (humaniq matrix). Board: `humaniq/HuSettings`, tab Audittrail.
 
 #### Scenario: The newest entries read as sentences
+@e2e tests/e2e/spec-coverage/record-audit-history.spec.ts
 - **GIVEN** Ruud Visser opened the salary data of Femke van Dijk at 10:12
 - **WHEN** an administrator opens the Audittrail section
 - **THEN** the first entry reads that Ruud Visser viewed the salary data of Femke van Dijk at 10:12
 
 #### Scenario: The full trail opens filtered
+@e2e tests/e2e/spec-coverage/record-audit-history.spec.ts
 - **GIVEN** the Audittrail section
 - **WHEN** the administrator chooses "Volledige audittrail"
 - **THEN** OpenRegister's audit trail opens filtered to the humaniq register

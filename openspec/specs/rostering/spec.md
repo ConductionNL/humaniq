@@ -80,6 +80,7 @@ carries no hours of its own.
 
 #### Scenario: An invented transition is never offered
 
+@e2e tests/e2e/roster-shifts-and-publishing.spec.ts
 - **GIVEN** the `Roster` lifecycle defines only `publiceren` and `intrekken`
 - **WHEN** the `RosterDetail` page renders its `lifecycleActions` widget
 - **THEN** it exposes exactly those two transitions and no approval or other edge the backend does
@@ -100,6 +101,7 @@ assignment SHALL carry no approval status of its own.
 
 #### Scenario: Assignment projects the shift times onto its date
 
+@e2e tests/e2e/roster-shifts-and-publishing.spec.ts
 - **GIVEN** a `Shift` 07:00–15:30 break 30 and an assignment of an employee to it on 2026-07-13
 - **WHEN** the assignment is written
 - **THEN** `plannedStart` is 2026-07-13T07:00, `plannedEnd` is 2026-07-13T15:30 and

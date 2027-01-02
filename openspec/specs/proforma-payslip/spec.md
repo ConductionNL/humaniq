@@ -141,6 +141,7 @@ write. `npm run check:manifest` MUST pass.
   passes
 
 #### Scenario: The menu entry opens the simulator without touching the register
+@e2e tests/e2e/spec-coverage/menu-entry-pages.spec.ts
 - **GIVEN** an HR user opens "Simuleer loonstrook" from the menu
 - **WHEN** they enter €3.800 wit and submit
 - **THEN** the breakdown (incl. netto €3.081,17) is shown and no PayrollRun/Payslip/Employee is created

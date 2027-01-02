@@ -125,6 +125,7 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 - **THEN** they match action-for-action (`sluiten`/`heropenen`, same from/to) with no additional action
 
 #### Scenario: Self-service page shows only own records
+@e2e tests/e2e/attendance-clock-and-today.spec.ts
 - **GIVEN** AttendanceRecords with `userId: "admin"` and records without a userId
 - **WHEN** the `MijnAanwezigheid` page loads for the `admin` user
 - **THEN** only the `userId: "admin"` records are listed, newest working day first
@@ -156,6 +157,9 @@ leave or sick) or not clocked in. Only people the caller may read SHALL be liste
 Rows: `tim-attendance-overview` (humaniq matrix).
 
 #### Scenario: A team at 09:30
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceTodayServiceTest.php (testATeamAtHalfPastNine) (phpunit)
+
 - **GIVEN** a team of four: one clocked in at 08:00, one at 09:15 with a 09:00 shift, one on approved leave and one not clocked in
 - **WHEN** their manager opens the today view at 09:30
 - **THEN** they read as present, late, away and not clocked in
@@ -179,17 +183,20 @@ An employee SHALL have at most one open record at a time.
 Rows: `tim-clock-in` (humaniq matrix).
 
 #### Scenario: An employee clocks in at the start of the day
+@e2e tests/e2e/attendance-clock-and-today.spec.ts
 - **GIVEN** an employee with a linked Nextcloud account and no open attendance record
 - **WHEN** they press Clock in on `My attendance` at 08:30
 - **THEN** an open attendance record for today exists with `clockIn` 08:30, their employee and their user id
 - **AND** the record is listed on their `My attendance` page
 
 #### Scenario: An employee clocks out at the end of the day
+@e2e tests/e2e/attendance-clock-and-today.spec.ts
 - **GIVEN** the open record from 08:30 with a 30 minute break
 - **WHEN** they press Clock out at 17:00
 - **THEN** the record is `gesloten` with `clockOut` 17:00 and `workedHours` 8.0
 
 #### Scenario: A second clock in on an open day is refused
+@e2e tests/e2e/attendance-clock-and-today.spec.ts
 - **GIVEN** an employee whose record for today is still open
 - **WHEN** they press Clock in again
 - **THEN** no second record is created and the answer says a day is already open
