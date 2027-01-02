@@ -94,11 +94,11 @@ class DeploymentPlanService {
 			return null;
 		}
 
-		$yearDays = self::days(from: $year[0], until: $year[1]);
+		$yearDays = (new SchoolYears())->daysIn(from: $year[0], until: $year[1]);
 		$total = 0.0;
 		$counted = 0;
 		foreach ($contracts as $contract) {
-			$covered = self::coveredDays(contract: $contract, year: $year);
+			$covered = (new SchoolYears())->coveredDays(contract: $contract, year: $year);
 			if ($covered === 0) {
 				continue;
 			}
@@ -275,7 +275,7 @@ class DeploymentPlanService {
 	private static function placedIn(array $assignments, array $year): array {
 		$placed = [];
 		foreach ($assignments as $assignment) {
-			if (self::coveredDays(contract: $assignment, year: $year) > 0) {
+			if ((new SchoolYears())->coveredDays(contract: $assignment, year: $year) > 0) {
 				$placed[(string)($assignment['employeeId'] ?? '')] = true;
 			}
 		}
@@ -413,64 +413,4 @@ class DeploymentPlanService {
 	public static function schoolYearBounds(string $schoolYear): ?array {
 		return (new SchoolYears())->boundsOf(schoolYear: $schoolYear);
 	}//end schoolYearBounds()
-
-	/**
-	 * How many days of the school year a contract covers; 0 when none or its dates do not parse.
-	 *
-	 * @param array<string, mixed>                              $contract The contract.
-	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $year     The first and last day of the school year.
-	 *
-	 * @return int
-	 */
-	private static function coveredDays(array $contract, array $year): int {
-		$start = self::date(value: $contract['startDate'] ?? null);
-		if ($start === null) {
-			return 0;
-		}
-
-		$end = self::date(value: $contract['endDate'] ?? null);
-		$from = max($start, $year[0]);
-		$until = $year[1];
-		if ($end !== null) {
-			$until = min($end, $year[1]);
-		}
-
-		if ($from > $until) {
-			return 0;
-		}
-
-		return self::days(from: $from, until: $until);
-	}//end coveredDays()
-
-	/**
-	 * The number of days from one date to another, both included.
-	 *
-	 * @param DateTimeImmutable $from  The first day.
-	 * @param DateTimeImmutable $until The last day.
-	 *
-	 * @return int
-	 */
-	private static function days(DateTimeImmutable $from, DateTimeImmutable $until): int {
-		return ((int)$from->diff($until)->days + 1);
-	}//end days()
-
-	/**
-	 * A date (`YYYY-MM-DD`, or the date part of a timestamp), or null.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return DateTimeImmutable|null
-	 */
-	private static function date(mixed $value): ?DateTimeImmutable {
-		if (is_string($value) === false || preg_match('/^\d{4}-\d{2}-\d{2}/', $value) !== 1) {
-			return null;
-		}
-
-		$date = date_create_immutable_from_format(format: '!Y-m-d', datetime: substr($value, 0, 10));
-		if ($date === false) {
-			return null;
-		}
-
-		return $date;
-	}//end date()
 }//end class
