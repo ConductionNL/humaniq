@@ -3172,7 +3172,7 @@
 		},
 		{
 			"config": {
-				"_note": "close-day-page (ConductionNL/humaniq#2030, design.md D1-D5): one decision-list widget over GET /api/my-day/close (rows computed server-side: the day timeline's proposal less what is booked on the object that day, without discarded rows). Each row answers book (optional minutes and activity) or discard, posted to POST /api/my-day/close/answer; booking saves a TimeEntry through the hours store, so TimeEntryStampListener stamps and validates it. Every endpoint is caller-scoped with no user parameter. The widget's day picker (content.dateParam) sends ?date= and keeps the day in the route query, so another day, yesterday included, gets its proposal on the same terms; content.total shows the day's proposed minutes above the rows.",
+				"_note": "close-day-page (ConductionNL/humaniq#2030, design.md D1-D5): one decision-list widget over GET /api/my-day/close (rows computed server-side: the day timeline's proposal less what is booked on the object that day, without discarded rows). Each row answers book (optional minutes and activity) or discard, posted to POST /api/my-day/close/answer; booking saves a TimeEntry through the hours store, so TimeEntryStampListener stamps and validates it. Every endpoint is caller-scoped with no user parameter. The widget's day picker (content.dateParam) sends ?date= and keeps the day in the route query, so another day, yesterday included, gets its proposal on the same terms; content.total shows the day's proposed minutes above the rows. content.link opens the row's object in its own app (the row's url, present only when the owning app registered one and the caller may read the object); content.parts lists the row's blocks as from - to times.",
 				"description": "The hours your day proposes per case, lead or meeting. Book each row as proposed or with other minutes, or discard it. Nothing is booked until you book it.",
 				"layout": [
 					{
@@ -3215,7 +3215,12 @@
 							"emptyText": "Nothing left to book for this day.",
 							"idField": "object",
 							"itemsPath": "rows",
+							"link": "{url}",
 							"meta": "{app}",
+							"parts": {
+								"path": "blocks",
+								"template": "{from} - {to}"
+							},
 							"reason": false,
 							"source": {
 								"url": "/apps/humaniq/api/my-day/close"
@@ -15338,22 +15343,25 @@
 						"content": {
 							"allowCreate": false,
 							"columns": [
+								"year",
 								"leaveType",
-								"entitledHours",
-								"bovenwettelijkHours",
-								"usedHours"
+								"remainingHours",
+								"remainingDays",
+								"expiryDate"
 							],
 							"emptyText": "No leave balance yet",
+							"extend": [
+								"calculations"
+							],
 							"filter": {
 								"administrationId": "@workspace.activeAdministrationId?",
-								"userId": "@me",
-								"year": "@currentFiscalYear"
+								"userId": "@me"
 							},
 							"register": "humaniq",
 							"schema": "LeaveBalance",
 							"sort": {
-								"dir": "asc",
-								"field": "leaveType"
+								"dir": "desc",
+								"field": "year"
 							}
 						},
 						"id": "verlofsaldo",
@@ -16691,7 +16699,16 @@
 				"_note": "people-record-change-approval (2026-09-29): REQ-ECR-001. The approval queue; ChangeApproverRoleGuard decides who may approve or reject each one. My HR > My change requests is a menu preset on this page (userId = @me), not a second index (ADR-097 Decision 5); its create form is the self-service request: employeeId is not required, ChangeRequestService fills it from the requester's own account, merges the flat address and bank fields into changes, and applies an address change at once (approver none, own record).",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"changeKind",
 					"status",
 					"approverRole",
