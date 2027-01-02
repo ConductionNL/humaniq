@@ -343,14 +343,19 @@ if (class_exists('OCA\\OpenRegister\\Service\\Dmn\\DecisionTableEvaluator') === 
 	require __DIR__ . '/stubs/OpenRegisterDmn/DecisionTableEvaluator.php';
 }
 
-// OpenRegister's object-service option objects, from main, when OpenRegister itself is absent.
+// OpenRegister's object-service option objects and file value objects, from main, when OpenRegister itself is absent.
 spl_autoload_register(
 	static function (string $class): void {
-		$prefix = 'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\';
-		if (str_starts_with($class, $prefix) === true) {
-			$file = __DIR__ . '/stubs/OpenRegister/Kernel/Contracts/Value/' . substr($class, strlen($prefix)) . '.php';
-			if (is_file($file) === true) {
-				require_once $file;
+		$stubDirs = [
+			'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\' => '/stubs/OpenRegister/Kernel/Contracts/Value/',
+			'OCA\\OpenRegister\\Service\\File\\'              => '/stubs/OpenRegister/Service/File/',
+		];
+		foreach ($stubDirs as $prefix => $dir) {
+			if (str_starts_with($class, $prefix) === true) {
+				$file = __DIR__ . $dir . substr($class, strlen($prefix)) . '.php';
+				if (is_file($file) === true) {
+					require_once $file;
+				}
 			}
 		}
 	}
