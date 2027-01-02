@@ -472,7 +472,7 @@ class ObligationsServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSeededExpiringContractIsAnObligationOpeningItsDetailPage(): void {
-		$seed = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/register.d/hr-seed.json'), true);
+		$seed = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/demo.d/hr-seed.json'), true);
 		$contract = null;
 		$stack = [$seed];
 		while ($stack !== [] && $contract === null) {

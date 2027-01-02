@@ -83,6 +83,9 @@ const BASE_REGISTER = path.join(
 	"humaniq_register.json",
 );
 const FRAGMENT_DIR = path.join(REPO_ROOT, "lib", "Settings", "register.d");
+// Example records ship in demo.d and are imported with the demo dataset; their
+// relations must resolve against the merged register and each other.
+const EXAMPLES_DIR = path.join(REPO_ROOT, "lib", "Settings", "demo.d");
 
 const UUID_RE =
 	/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -153,14 +156,17 @@ function loadJson(file) {
 /** Build the effective register document the way SettingsService does. */
 function buildEffectiveRegister() {
 	const config = loadJson(BASE_REGISTER);
-	const fragments = fs
-		.readdirSync(FRAGMENT_DIR)
-		.filter((f) => f.endsWith(".json"))
-		.sort();
+	const listJson = (dir) =>
+		fs
+			.readdirSync(dir)
+			.filter((f) => f.endsWith(".json"))
+			.sort()
+			.map((f) => path.join(dir, f));
+	const fragments = [...listJson(FRAGMENT_DIR), ...listJson(EXAMPLES_DIR)];
 	// Remember which fragment each seed object came from, for readable output.
 	const sourceBySlug = new Map();
 	for (const fragment of fragments) {
-		const data = loadJson(path.join(FRAGMENT_DIR, fragment));
+		const data = loadJson(fragment);
 		for (const object of (data.components && data.components.objects) ||
 			[]) {
 			const slug = object["@self"] && object["@self"].slug;

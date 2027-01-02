@@ -62,7 +62,7 @@ class NlAbpSeedAuditTest extends TestCase {
 	 * @return array<int, array<string, mixed>>
 	 */
 	private static function seeded(string $schema): array {
-		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-seed.json'), true);
+		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/demo.d/hr-seed.json'), true);
 
 		return array_values(array_filter($seed['components']['objects'], static fn (array $o): bool => ($o['@self']['schema'] ?? '') === $schema));
 

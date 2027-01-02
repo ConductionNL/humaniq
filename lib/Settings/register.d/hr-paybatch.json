@@ -89,24 +89,6 @@
                 }
             }
         },
-        "objects": [
-            {
-                "@self": {
-                    "register": "humaniq",
-                    "schema": "PayrollPaymentBatch",
-                    "slug": "paybatch-2026-05-adm-001"
-                },
-                "payrollRunId": "@ref:payrollrun-2026-05",
-                "period": "2026-05",
-                "status": "created",
-                "shillinqPaymentRunRef": "pr-hrmq-netpay-2026-05-placeholder",
-                "runNumber": "HRMQ-NETPAY-2026-05-ADM-001",
-                "totalAmount": 2698.00,
-                "lineCount": 1,
-                "errorMessage": null,
-                "createdAt": "2026-06-24T09:00:00Z",
-                "administrationId": "ADM-001"
-            }
-        ]
+        "objects": []
     }
 }

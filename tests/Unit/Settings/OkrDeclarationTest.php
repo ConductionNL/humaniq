@@ -308,7 +308,7 @@ class OkrDeclarationTest extends TestCase {
 	 * @return void
 	 */
 	public function testACleanInstallSeedsARunnableOkrSet(): void {
-		$objects    = $this->load('lib/Settings/register.d/hr-seed.json')['components']['objects'];
+		$objects    = $this->load('lib/Settings/demo.d/hr-seed.json')['components']['objects'];
 		$objectives = array_values(array_filter($objects, static fn (array $o): bool => $o['@self']['schema'] === 'Objective'));
 
 		self::assertCount(1, $objectives);

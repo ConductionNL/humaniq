@@ -68,4 +68,24 @@ class SchoolYearsTest extends TestCase {
 		self::assertNull($years->boundsOf(schoolYear: '2026'));
 		self::assertNull($years->boundsOf(schoolYear: ''));
 	}//end testBoundsOfAMalformedYearIsNull()
+
+	/**
+	 * A contract covers the days of the school year it runs, and none outside it.
+	 *
+	 * @return void
+	 */
+	public function testCoveredDaysCountsOnlyTheOverlapWithTheYear(): void {
+		$years = new SchoolYears();
+		$year = $years->boundsOf(schoolYear: '2026-2027');
+
+		self::assertSame(365, $years->daysIn(from: $year[0], until: $year[1]));
+		self::assertSame(365, $years->coveredDays(contract: ['startDate' => '2020-01-01'], year: $year));
+		self::assertSame(153, $years->coveredDays(contract: ['startDate' => '2026-07-01', 'endDate' => '2026-12-31T10:00:00+00:00'], year: $year), 'from 1 Aug to 31 Dec is 153 days');
+		self::assertSame(31, $years->coveredDays(contract: ['startDate' => '2027-07-01'], year: $year));
+		self::assertSame(1, $years->coveredDays(contract: ['startDate' => '2027-07-31'], year: $year));
+		self::assertSame(0, $years->coveredDays(contract: ['startDate' => '2025-01-01', 'endDate' => '2026-07-31'], year: $year));
+		self::assertSame(0, $years->coveredDays(contract: ['startDate' => '2027-08-01'], year: $year));
+		self::assertSame(0, $years->coveredDays(contract: ['startDate' => 'soon'], year: $year));
+		self::assertSame(0, $years->coveredDays(contract: ['endDate' => '2027-01-01'], year: $year));
+	}//end testCoveredDaysCountsOnlyTheOverlapWithTheYear()
 }//end class
