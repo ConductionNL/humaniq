@@ -69,7 +69,7 @@ class ThirdPartyTemplateFigures {
 	 *
 	 * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#scenario-the-template-gives-the-same-figures
 	 */
-	public static function totalsPerPayee(array $render): array {
+	public function totalsPerPayee(array $render): array {
 		$dates  = self::datesPerPayee(rows: self::rows(render: $render, title: self::PAYMENT_DATES_SECTION));
 		$totals = [];
 		foreach (self::rows(render: $render, title: self::PER_PAYEE_SECTION) as $row) {

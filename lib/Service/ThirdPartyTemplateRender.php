@@ -72,6 +72,6 @@ class ThirdPartyTemplateRender {
 		$template = (new ReportParameters())->bind(template: $engine->installed(slug: self::SLUG), values: ['administrationId' => $administrationId]);
 		$render = $engine->rendered(template: $template, period: new ReportPeriod(from: sprintf('%04d-01-01', $year), to: sprintf('%04d-12-31', $year)));
 
-		return ThirdPartyTemplateFigures::totalsPerPayee(render: $render);
+		return (new ThirdPartyTemplateFigures())->totalsPerPayee(render: $render);
 	}//end totalsPerPayee()
 }//end class

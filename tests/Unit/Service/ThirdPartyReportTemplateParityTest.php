@@ -121,7 +121,7 @@ class ThirdPartyReportTemplateParityTest extends TestCase {
 
 		$rendered = (new FakeReportEngine($store))->generate(template: $this->template(administrationId: 'ADM-001'), period: new ReportPeriod(from: '2026-01-01', to: '2026-12-31'), format: 'json');
 
-		return ThirdPartyTemplateFigures::totalsPerPayee(render: json_decode($rendered['bytes'], true, 512, JSON_THROW_ON_ERROR));
+		return (new ThirdPartyTemplateFigures())->totalsPerPayee(render: json_decode($rendered['bytes'], true, 512, JSON_THROW_ON_ERROR));
 	}//end newTotals()
 
 	/**
@@ -175,7 +175,7 @@ class ThirdPartyReportTemplateParityTest extends TestCase {
 				'payee-b' => ['cents' => 2000, 'first' => '2026-02-01', 'last' => '2026-02-01'],
 				'payee-a' => ['cents' => 16050, 'first' => '2026-03-15', 'last' => '2026-11-30'],
 			],
-			ThirdPartyTemplateFigures::totalsPerPayee(render: $render)
+			(new ThirdPartyTemplateFigures())->totalsPerPayee(render: $render)
 		);
 	}//end testTheDatesComeFromThePaymentRows()
 
@@ -193,7 +193,7 @@ class ThirdPartyReportTemplateParityTest extends TestCase {
 		];
 
 		$this->expectException(RuntimeException::class);
-		ThirdPartyTemplateFigures::totalsPerPayee(render: $render);
+		(new ThirdPartyTemplateFigures())->totalsPerPayee(render: $render);
 	}//end testACutPaymentDatesListIsRefused()
 
 	/**
@@ -202,6 +202,6 @@ class ThirdPartyReportTemplateParityTest extends TestCase {
 	 * @return void
 	 */
 	public function testARenderWithoutTheSectionGivesNoTotals(): void {
-		self::assertSame([], ThirdPartyTemplateFigures::totalsPerPayee(render: ['sections' => [['title' => 'Something else', 'table' => ['rows' => [['payee-a', 1, 0]]]]]]));
+		self::assertSame([], (new ThirdPartyTemplateFigures())->totalsPerPayee(render: ['sections' => [['title' => 'Something else', 'table' => ['rows' => [['payee-a', 1, 0]]]]]]));
 	}//end testARenderWithoutTheSectionGivesNoTotals()
 }//end class
